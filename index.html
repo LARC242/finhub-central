@@ -1,3 +1,11 @@
+<!-- FinHub v430 Visual Refinement Pass 6
+     Theme consistency audit completed against Pass 5.
+     No palette overrides were added: existing light/dark theme tokens passed
+     source-level text/surface contrast checks, and preserving each theme's
+     identity was safer than introducing broad colour changes.
+     Audit scope: ten named presets plus Custom; light and dark token pairs.
+     This is a source-level audit, not a claim of exhaustive live-browser QA.
+-->
 <!-- FinHub v371: retain income/expense section on unbudgeted findings so allocation actions can route correctly. -->
 <!-- FinHub v362: fixed-bill category suggestions from linked Calendar/payment records; suggestions only, no automatic data writes. -->
 <!-- FinHub v360: Reconcile household-settlement allocations and explicit Calendar links without duplicating the settlement bank transaction. -->
@@ -6,12 +14,12 @@
 <html class="dark" lang="en-US">
 <head>
 <!-- FinHub v235: Calendar-Linked Debt Payment Conversion Fix -->
-<meta name="finhub-version" content="v422">
+<meta name="finhub-version" content="v430">
 <!-- v231: exception register render resilience; based on v230. -->
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>FinHub Central - Financial Command Center · v422</title>
-<meta content="stage3b-buttons-actions-number-typography-reporting-engine-v1" name="finhub-build-stage"/><meta content="v422-clear-stale-zero-savings-paycheque-overrides" name="finhub-revision"/>
+<title>FinHub Central - Financial Command Center · v430</title>
+<meta content="stage3b-buttons-actions-number-typography-reporting-engine-v1" name="finhub-build-stage"/><meta content="v430-visual-refinement-pass-1-button-system" name="finhub-revision"/>
 <meta content="2" name="finhub-schema-version"/>
 <link href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23132A44'/%3E%3Cpath d='M18 45V19h28v7H26v5h17v7H26v7z' fill='%2300FBEA'/%3E%3Ccircle cx='47' cy='16' r='7' fill='%23FF2687'/%3E%3Ccircle cx='15' cy='49' r='5' fill='%23D8FF76'/%3E%3C/svg%3E" rel="icon" type="image/svg+xml"/>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -5489,6 +5497,101 @@ html.dark #zbb-item-modal .fh-zbb-modal-cancel-button{color:#f1f7fb!important;ba
   margin-top:0!important;
 }
 </style>
+
+<!-- FinHub v430 Visual Refinement Pass 1: standardized semantic button roles -->
+<style id="finhub-v430-visual-refinement-button-system">
+/*
+  Shared button roles. Colours are sourced from the active theme wherever
+  possible; secondary actions remain neutral and destructive actions remain
+  semantically distinct. This layer intentionally targets existing semantic
+  classes rather than changing application behaviour or button handlers.
+*/
+body[data-finhub-theme] .finhub-action-btn,
+body[data-finhub-theme] .fh-semantic-button,
+body[data-finhub-theme] .finhub-btn-primary,
+body[data-finhub-theme] .fh-btn-cancel,
+body[data-finhub-theme] .fh-btn-destructive {
+  box-sizing: border-box;
+  min-height: 40px;
+  border-radius: var(--fh-radius-control, 10px);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 650;
+  line-height: 1.2;
+  transition: background-color .16s ease, border-color .16s ease,
+              color .16s ease, box-shadow .16s ease, transform .12s ease;
+}
+body[data-finhub-theme] .finhub-action-btn:focus-visible,
+body[data-finhub-theme] .fh-semantic-button:focus-visible,
+body[data-finhub-theme] .finhub-btn-primary:focus-visible,
+body[data-finhub-theme] .fh-btn-cancel:focus-visible,
+body[data-finhub-theme] .fh-btn-destructive:focus-visible {
+  outline: 2px solid var(--fh-primary, currentColor);
+  outline-offset: 2px;
+}
+body[data-finhub-theme] .finhub-action-save,
+body[data-finhub-theme] .fh-semantic-button.fh-btn-primary,
+body[data-finhub-theme] .finhub-btn-primary {
+  background: var(--fh-primary, #6A0DAD) !important;
+  color: #fff !important;
+  border: 1px solid var(--fh-primary, #6A0DAD) !important;
+  box-shadow: none;
+}
+body[data-finhub-theme] .finhub-action-save:hover:not(:disabled),
+body[data-finhub-theme] .fh-semantic-button.fh-btn-primary:hover:not(:disabled),
+body[data-finhub-theme] .finhub-btn-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--fh-primary, #6A0DAD) 86%, #000 14%) !important;
+  border-color: color-mix(in srgb, var(--fh-primary, #6A0DAD) 86%, #000 14%) !important;
+}
+body[data-finhub-theme] .finhub-action-cancel,
+body[data-finhub-theme] .fh-btn-cancel,
+body[data-finhub-theme] .fh-modal-secondary-action,
+body[data-finhub-theme] .fh-semantic-button.fh-btn-secondary {
+  background: var(--fh-raised, var(--fh-surface, #f1f2f4)) !important;
+  color: inherit !important;
+  border: 1px solid var(--fh-border, #cbd5e1) !important;
+  box-shadow: none;
+}
+body[data-finhub-theme] .finhub-action-cancel:hover:not(:disabled),
+body[data-finhub-theme] .fh-btn-cancel:hover:not(:disabled),
+body[data-finhub-theme] .fh-modal-secondary-action:hover:not(:disabled),
+body[data-finhub-theme] .fh-semantic-button.fh-btn-secondary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--fh-raised, var(--fh-surface, #f1f2f4)) 82%, var(--fh-primary, #6A0DAD) 18%) !important;
+  border-color: var(--fh-border, #cbd5e1) !important;
+}
+body[data-finhub-theme] .finhub-action-delete,
+body[data-finhub-theme] .fh-btn-destructive,
+body[data-finhub-theme] .fh-semantic-button.fh-btn-destructive {
+  background: color-mix(in srgb, #dc3545 10%, var(--fh-card, #fff)) !important;
+  color: #c6283a !important;
+  border: 1px solid color-mix(in srgb, #dc3545 42%, var(--fh-border, #ddd)) !important;
+}
+html.dark body[data-finhub-theme] .finhub-action-delete,
+html.dark body[data-finhub-theme] .fh-btn-destructive,
+html.dark body[data-finhub-theme] .fh-semantic-button.fh-btn-destructive {
+  background: color-mix(in srgb, #dc3545 20%, var(--fh-card, #222)) !important;
+  color: #ff9aa5 !important;
+  border-color: color-mix(in srgb, #dc3545 58%, var(--fh-border, #555)) !important;
+}
+body[data-finhub-theme] .finhub-action-btn:disabled,
+body[data-finhub-theme] .fh-semantic-button:disabled,
+body[data-finhub-theme] .finhub-btn-primary:disabled,
+body[data-finhub-theme] .fh-btn-cancel:disabled {
+  opacity: .52;
+  cursor: not-allowed;
+  box-shadow: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-finhub-theme] .finhub-action-btn,
+  body[data-finhub-theme] .fh-semantic-button,
+  body[data-finhub-theme] .finhub-btn-primary,
+  body[data-finhub-theme] .fh-btn-cancel,
+  body[data-finhub-theme] .fh-btn-destructive {
+    transition: none;
+  }
+}
+</style>
+
 </head>
 <body class="bg-gray-100 dark:bg-gray-950 text-gray-900 dark:text-gray-100 min-h-screen flex flex-col md:flex-row transition-colors duration-200 relative" id="app-body">
 <!-- UNDO TOAST NOTIFICATION -->
@@ -5594,7 +5697,7 @@ html.dark #zbb-item-modal .fh-zbb-modal-cancel-button{color:#f1f7fb!important;ba
 <div><h3 class="text-lg font-bold">Monthly Performance</h3><p class="text-xs text-gray-500 dark:text-gray-400">Budget progress, debt payments, savings and cash flow.</p></div>
 <div class="monthly-performance-period-controls flex items-center gap-2">
 <button aria-label="Previous month" class="p-2 rounded-lg border border-gray-200 dark:border-gray-700" onclick="shiftMonthlyOverview(-1)" type="button"><i class="fa-solid fa-chevron-left"></i></button>
-<input class="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm" id="monthly-overview-month-picker" onchange="renderMonthlyOverviewPage()" type="month"/>
+<input class="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm" id="monthly-overview-month-picker" onchange="updateDashboardSelectedMonth(this.value)" type="month"/>
 <button aria-label="Next month" class="p-2 rounded-lg border border-gray-200 dark:border-gray-700" onclick="shiftMonthlyOverview(1)" type="button"><i class="fa-solid fa-chevron-right"></i></button>
 </div>
 </div>
@@ -9790,7 +9893,7 @@ Bonus" rows="4"></textarea></div>
     // Keep this range shared by the chart and its transaction-detail drilldown.
     function getSelectedMonthlyOverviewRange() {
       const picker = document.getElementById('monthly-overview-month-picker');
-      const value = picker?.value || monthKeyFromDate(new Date());
+      const value = state.dashboardSelectedMonth || picker?.value || monthKeyFromDate(new Date());
       const match = /^(\d{4})-(\d{2})$/.exec(value);
       if (!match) return getDashboardDateRange();
       const year = Number(match[1]), month = Number(match[2]);
@@ -9800,13 +9903,25 @@ Bonus" rows="4"></textarea></div>
       const end = `${year}-${String(month).padStart(2,'0')}-${String(lastDay).padStart(2,'0')}`;
       return { start, end };
     }
+    function updateDashboardSelectedMonth(value) {
+      const match = /^(\d{4})-(\d{2})$/.exec(String(value || ''));
+      if (!match) return;
+      const month = Number(match[2]);
+      if (month < 1 || month > 12) return;
+      state.dashboardSelectedMonth = `${match[1]}-${match[2]}`;
+      const picker = document.getElementById('monthly-overview-month-picker');
+      if (picker && picker.value !== state.dashboardSelectedMonth) picker.value = state.dashboardSelectedMonth;
+      saveData();
+      renderMonthlyOverviewPage();
+      // Keep the category chart and its drilldown tied to the same selected month.
+      renderSpendingCategoryChart();
+    }
     function shiftMonthlyOverview(delta) {
       const input=document.getElementById('monthly-overview-month-picker');
-      const current=input?.value || monthKeyFromDate(new Date());
+      const current=state.dashboardSelectedMonth || input?.value || monthKeyFromDate(new Date());
       const [y,m]=current.split('-').map(Number);
       const d=new Date(y,m-1+delta,1);
-      if(input) input.value=monthKeyFromDate(d);
-      renderMonthlyOverviewPage();
+      updateDashboardSelectedMonth(monthKeyFromDate(d));
     }
     function toggleDashboardBudgetPerformance() {
       const content=document.getElementById('budget-performance-content'),button=document.getElementById('budget-performance-toggle'),icon=document.getElementById('budget-performance-chevron');
@@ -9849,7 +9964,8 @@ Bonus" rows="4"></textarea></div>
     function renderMonthlyOverviewPage() {
       const picker=document.getElementById('monthly-overview-month-picker');
       if(!picker) return;
-      if(!picker.value) picker.value=monthKeyFromDate(new Date());
+      if(!picker.value) picker.value=state.dashboardSelectedMonth || monthKeyFromDate(new Date());
+      state.dashboardSelectedMonth = picker.value;
       const [year,month]=picker.value.split('-').map(Number);
       const start=`${year}-${String(month).padStart(2,'0')}-01`;
       const endDate=new Date(year,month,0);
@@ -10418,9 +10534,9 @@ Bonus" rows="4"></textarea></div>
     function renderDashboard() {
       updateSidebarNetWorth();
       renderAvailableToSpend();
-      renderSpendingCategoryChart();
       renderDashboardUpcoming();
       renderMonthlyOverviewPage();
+      renderSpendingCategoryChart();
       applyDashboardBudgetCollapseState();
       applyDashboardOrder();
       applyPrivacyBlurState();
@@ -42497,6 +42613,509 @@ html:not(.dark) body[data-finhub-theme="oceanpop"] #tab-biweekly .fh-spending-bu
   }
 }
 </style>
+<style id="finhub-v430-donut-center-theme-fix">
+/* The donut hole should use the same surface token as its surrounding chart card.
+   This keeps it coordinated in every theme and avoids a white hole in dark mode. */
+#tab-dashboard [data-dashboard-block="spending"] .spending-donut::after {
+  background: var(--fh-ui-card, var(--surface-primary, var(--panel-bg, #fff))) !important;
+  border-color: var(--fh-ui-border, var(--border-primary, rgba(100,116,139,.18))) !important;
+}
+</style>
+
+
+<style id="finhub-v430-planner-header-consistency-pass2">
+/*
+  v430 visual refinement pass 2
+  Normalize the five primary Paycheque Planner section headers.
+  Presentation-only: no planner calculations, data, or event handlers changed.
+*/
+
+/* Keep the default/wide layout as a single, aligned row. */
+#tab-biweekly details.fh-planner-section:is([data-planner-section="income"],[data-planner-section="fixed"],[data-planner-section="debt"],[data-planner-section="variable"],[data-planner-section="savings"]) > summary.fh-planner-summary {
+  box-sizing: border-box !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  column-gap: 1rem !important;
+  row-gap: .55rem !important;
+  min-width: 0 !important;
+}
+
+#tab-biweekly details.fh-planner-section:is([data-planner-section="income"],[data-planner-section="fixed"],[data-planner-section="debt"],[data-planner-section="variable"],[data-planner-section="savings"]) > summary.fh-planner-summary > .fh-planner-section-title-wrap {
+  display: flex !important;
+  align-items: center !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: auto !important;
+  max-width: none !important;
+  margin: 0 !important;
+}
+
+#tab-biweekly details.fh-planner-section:is([data-planner-section="income"],[data-planner-section="fixed"],[data-planner-section="debt"],[data-planner-section="variable"],[data-planner-section="savings"]) > summary.fh-planner-summary > .fh-planner-section-title-wrap h3 {
+  min-width: 0 !important;
+  margin: 0 !important;
+  line-height: 1.35 !important;
+}
+
+#tab-biweekly details.fh-planner-section:is([data-planner-section="income"],[data-planner-section="fixed"],[data-planner-section="debt"],[data-planner-section="variable"],[data-planner-section="savings"]) > summary.fh-planner-summary > .fh-section-total-summary {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 0 !important;
+  width: auto !important;
+  min-width: max-content !important;
+  max-width: 100% !important;
+  margin: 0 0 0 auto !important;
+  padding: 0 !important;
+  text-align: right !important;
+  white-space: nowrap !important;
+}
+
+#tab-biweekly details.fh-planner-section:is([data-planner-section="income"],[data-planner-section="fixed"],[data-planner-section="debt"],[data-planner-section="variable"],[data-planner-section="savings"]) > summary.fh-planner-summary > .fh-section-total-summary > span {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  gap: .35rem !important;
+  white-space: nowrap !important;
+}
+
+#tab-biweekly details.fh-planner-section:is([data-planner-section="income"],[data-planner-section="fixed"],[data-planner-section="debt"],[data-planner-section="variable"],[data-planner-section="savings"]) > summary.fh-planner-summary .fh-income-summary-divider {
+  display: block !important;
+  flex: 0 0 1px !important;
+  width: 1px !important;
+  height: 1.25rem !important;
+  margin: 0 .85rem !important;
+}
+
+/* At compact widths, every primary section uses the same two-row header:
+   title on row one; Total | Left together on row two, aligned to the left. */
+@media (max-width: 1250px) {
+  #tab-biweekly details.fh-planner-section:is([data-planner-section="income"],[data-planner-section="fixed"],[data-planner-section="debt"],[data-planner-section="variable"],[data-planner-section="savings"]) > summary.fh-planner-summary {
+    display: flex !important;
+    flex-flow: row wrap !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    column-gap: 0 !important;
+    row-gap: .55rem !important;
+    min-height: 0 !important;
+    height: auto !important;
+  }
+
+  #tab-biweekly details.fh-planner-section:is([data-planner-section="income"],[data-planner-section="fixed"],[data-planner-section="debt"],[data-planner-section="variable"],[data-planner-section="savings"]) > summary.fh-planner-summary > .fh-planner-section-title-wrap {
+    display: flex !important;
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+  }
+
+  #tab-biweekly details.fh-planner-section:is([data-planner-section="income"],[data-planner-section="fixed"],[data-planner-section="debt"],[data-planner-section="variable"],[data-planner-section="savings"]) > summary.fh-planner-summary > .fh-section-total-summary {
+    display: flex !important;
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    align-self: flex-start !important;
+    text-align: left !important;
+    white-space: nowrap !important;
+  }
+}
+
+/* Very narrow phones: preserve the same hierarchy while tightening the divider. */
+@media (max-width: 420px) {
+  #tab-biweekly details.fh-planner-section:is([data-planner-section="income"],[data-planner-section="fixed"],[data-planner-section="debt"],[data-planner-section="variable"],[data-planner-section="savings"]) > summary.fh-planner-summary {
+    row-gap: .45rem !important;
+  }
+  #tab-biweekly details.fh-planner-section:is([data-planner-section="income"],[data-planner-section="fixed"],[data-planner-section="debt"],[data-planner-section="variable"],[data-planner-section="savings"]) > summary.fh-planner-summary .fh-income-summary-divider {
+    margin-inline: .6rem !important;
+  }
+}
+</style>
+
+
+
+<style id="finhub-v430-modal-consistency-pass3">
+/*
+  v430 visual refinement pass 3 — shared modal action language.
+  Keep each dialog's existing dimensions, content layout and behaviour.
+  This layer normalizes action controls and shared surface details only.
+*/
+
+/* Every modal action uses the same control metrics. */
+body[data-finhub-theme] :is(
+  #transaction-modal, #calendar-modal, #bulk-edit-modal, #vendor-rule-modal,
+  #import-rule-modal, #recon-modal, #account-detail-modal, #debt-detail-modal,
+  #joint-bill-modal, #household-settlement-modal, #household-credit-event-modal,
+  #category-modal, #debt-category-modal, #income-category-modal, #type-modal,
+  #merchant-rule-modal, #income-vendor-rule-modal, #variable-bill-modal,
+  #zbb-item-modal, #recurrence-delete-choice-modal, #transfer-modal,
+  #available-to-spend-modal, #account-modal, #sinking-bucket-modal,
+  #sinking-bucket-activity-modal, #interest-charge-modal, #debt-payment-modal,
+  #backup-import-preview-modal, #finhub-text-entry-modal
+) :is(.finhub-action-btn, .fh-semantic-button, .fh-btn-cancel,
+      .fh-modal-secondary-action, .fh-modal-primary-action,
+      .fh-modal-destructive-action, .fh-zbb-modal-cancel-button,
+      .fh-zbb-modal-save-button, .fh-zbb-modal-delete-button) {
+  box-sizing: border-box !important;
+  min-height: 40px !important;
+  padding-block: .62rem !important;
+  border-radius: 10px !important;
+  font-family: inherit !important;
+  font-size: .84rem !important;
+  font-weight: 650 !important;
+  line-height: 1.2 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  text-align: center;
+  transition: background-color .16s ease, border-color .16s ease,
+              color .16s ease, box-shadow .16s ease;
+}
+
+/* Secondary actions are neutral, never green. */
+body[data-finhub-theme] :is(
+  #transaction-modal, #calendar-modal, #bulk-edit-modal, #vendor-rule-modal,
+  #import-rule-modal, #recon-modal, #account-detail-modal, #debt-detail-modal,
+  #joint-bill-modal, #household-settlement-modal, #household-credit-event-modal,
+  #category-modal, #debt-category-modal, #income-category-modal, #type-modal,
+  #merchant-rule-modal, #income-vendor-rule-modal, #variable-bill-modal,
+  #zbb-item-modal, #recurrence-delete-choice-modal, #transfer-modal,
+  #available-to-spend-modal, #account-modal, #sinking-bucket-modal,
+  #sinking-bucket-activity-modal, #interest-charge-modal, #debt-payment-modal,
+  #backup-import-preview-modal, #finhub-text-entry-modal
+) :is(.finhub-action-cancel, .fh-btn-cancel, .fh-modal-secondary-action,
+      .fh-semantic-button.fh-btn-secondary, .fh-zbb-modal-cancel-button) {
+  background: var(--fh-raised, var(--fh-surface, #f1f2f4)) !important;
+  color: var(--fh-text, inherit) !important;
+  border: 1px solid var(--fh-border, #cbd5e1) !important;
+  box-shadow: none !important;
+}
+body[data-finhub-theme] :is(
+  #transaction-modal, #calendar-modal, #bulk-edit-modal, #vendor-rule-modal,
+  #import-rule-modal, #recon-modal, #account-detail-modal, #debt-detail-modal,
+  #joint-bill-modal, #household-settlement-modal, #household-credit-event-modal,
+  #category-modal, #debt-category-modal, #income-category-modal, #type-modal,
+  #merchant-rule-modal, #income-vendor-rule-modal, #variable-bill-modal,
+  #zbb-item-modal, #recurrence-delete-choice-modal, #transfer-modal,
+  #available-to-spend-modal, #account-modal, #sinking-bucket-modal,
+  #sinking-bucket-activity-modal, #interest-charge-modal, #debt-payment-modal,
+  #backup-import-preview-modal, #finhub-text-entry-modal
+) :is(.finhub-action-cancel, .fh-btn-cancel, .fh-modal-secondary-action,
+      .fh-semantic-button.fh-btn-secondary, .fh-zbb-modal-cancel-button):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--fh-raised, var(--fh-surface, #f1f2f4)) 84%, var(--fh-primary, #6A0DAD) 16%) !important;
+  border-color: var(--fh-border, #cbd5e1) !important;
+}
+
+/* Primary/submit actions use the active theme accent. */
+body[data-finhub-theme] :is(
+  #transaction-modal, #calendar-modal, #bulk-edit-modal, #vendor-rule-modal,
+  #import-rule-modal, #recon-modal, #account-detail-modal, #debt-detail-modal,
+  #joint-bill-modal, #household-settlement-modal, #household-credit-event-modal,
+  #category-modal, #debt-category-modal, #income-category-modal, #type-modal,
+  #merchant-rule-modal, #income-vendor-rule-modal, #variable-bill-modal,
+  #zbb-item-modal, #recurrence-delete-choice-modal, #transfer-modal,
+  #available-to-spend-modal, #account-modal, #sinking-bucket-modal,
+  #sinking-bucket-activity-modal, #interest-charge-modal, #debt-payment-modal,
+  #backup-import-preview-modal, #finhub-text-entry-modal
+) :is(.finhub-action-save, .fh-modal-primary-action, .fh-zbb-modal-save-button,
+      .fh-semantic-button.fh-btn-primary, .finhub-btn-primary) {
+  background: var(--fh-primary, #6A0DAD) !important;
+  color: #fff !important;
+  border: 1px solid var(--fh-primary, #6A0DAD) !important;
+  box-shadow: none !important;
+}
+body[data-finhub-theme] :is(
+  #transaction-modal, #calendar-modal, #bulk-edit-modal, #vendor-rule-modal,
+  #import-rule-modal, #recon-modal, #account-detail-modal, #debt-detail-modal,
+  #joint-bill-modal, #household-settlement-modal, #household-credit-event-modal,
+  #category-modal, #debt-category-modal, #income-category-modal, #type-modal,
+  #merchant-rule-modal, #income-vendor-rule-modal, #variable-bill-modal,
+  #zbb-item-modal, #recurrence-delete-choice-modal, #transfer-modal,
+  #available-to-spend-modal, #account-modal, #sinking-bucket-modal,
+  #sinking-bucket-activity-modal, #interest-charge-modal, #debt-payment-modal,
+  #backup-import-preview-modal, #finhub-text-entry-modal
+) :is(.finhub-action-save, .fh-modal-primary-action, .fh-zbb-modal-save-button,
+      .fh-semantic-button.fh-btn-primary, .finhub-btn-primary):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--fh-primary, #6A0DAD) 86%, #000 14%) !important;
+  border-color: color-mix(in srgb, var(--fh-primary, #6A0DAD) 86%, #000 14%) !important;
+}
+
+/* Destructive actions stay unmistakably destructive, but visually restrained. */
+body[data-finhub-theme] :is(
+  #transaction-modal, #calendar-modal, #bulk-edit-modal, #vendor-rule-modal,
+  #import-rule-modal, #recon-modal, #account-detail-modal, #debt-detail-modal,
+  #joint-bill-modal, #household-settlement-modal, #household-credit-event-modal,
+  #category-modal, #debt-category-modal, #income-category-modal, #type-modal,
+  #merchant-rule-modal, #income-vendor-rule-modal, #variable-bill-modal,
+  #zbb-item-modal, #recurrence-delete-choice-modal, #transfer-modal,
+  #available-to-spend-modal, #account-modal, #sinking-bucket-modal,
+  #sinking-bucket-activity-modal, #interest-charge-modal, #debt-payment-modal,
+  #backup-import-preview-modal, #finhub-text-entry-modal
+) :is(.finhub-action-delete, .fh-btn-destructive, .fh-modal-destructive-action,
+      .fh-zbb-modal-delete-button, .fh-semantic-button.fh-btn-destructive) {
+  background: color-mix(in srgb, #dc3545 10%, var(--fh-card, #fff)) !important;
+  color: #c6283a !important;
+  border: 1px solid color-mix(in srgb, #dc3545 42%, var(--fh-border, #ddd)) !important;
+  box-shadow: none !important;
+}
+html.dark body[data-finhub-theme] :is(
+  #transaction-modal, #calendar-modal, #bulk-edit-modal, #vendor-rule-modal,
+  #import-rule-modal, #recon-modal, #account-detail-modal, #debt-detail-modal,
+  #joint-bill-modal, #household-settlement-modal, #household-credit-event-modal,
+  #category-modal, #debt-category-modal, #income-category-modal, #type-modal,
+  #merchant-rule-modal, #income-vendor-rule-modal, #variable-bill-modal,
+  #zbb-item-modal, #recurrence-delete-choice-modal, #transfer-modal,
+  #available-to-spend-modal, #account-modal, #sinking-bucket-modal,
+  #sinking-bucket-activity-modal, #interest-charge-modal, #debt-payment-modal,
+  #backup-import-preview-modal, #finhub-text-entry-modal
+) :is(.finhub-action-delete, .fh-btn-destructive, .fh-modal-destructive-action,
+      .fh-zbb-modal-delete-button, .fh-semantic-button.fh-btn-destructive) {
+  background: color-mix(in srgb, #dc3545 20%, var(--fh-card, #222)) !important;
+  color: #ff9aa5 !important;
+  border-color: color-mix(in srgb, #dc3545 58%, var(--fh-border, #555)) !important;
+}
+
+/* Common focus/disabled states without changing action availability. */
+body[data-finhub-theme] :is(
+  #transaction-modal, #calendar-modal, #bulk-edit-modal, #vendor-rule-modal,
+  #import-rule-modal, #recon-modal, #account-detail-modal, #debt-detail-modal,
+  #joint-bill-modal, #household-settlement-modal, #household-credit-event-modal,
+  #category-modal, #debt-category-modal, #income-category-modal, #type-modal,
+  #merchant-rule-modal, #income-vendor-rule-modal, #variable-bill-modal,
+  #zbb-item-modal, #recurrence-delete-choice-modal, #transfer-modal,
+  #available-to-spend-modal, #account-modal, #sinking-bucket-modal,
+  #sinking-bucket-activity-modal, #interest-charge-modal, #debt-payment-modal,
+  #backup-import-preview-modal, #finhub-text-entry-modal
+) button:focus-visible {
+  outline: 2px solid var(--fh-primary, currentColor);
+  outline-offset: 2px;
+}
+body[data-finhub-theme] :is(
+  #transaction-modal, #calendar-modal, #bulk-edit-modal, #vendor-rule-modal,
+  #import-rule-modal, #recon-modal, #account-detail-modal, #debt-detail-modal,
+  #joint-bill-modal, #household-settlement-modal, #household-credit-event-modal,
+  #category-modal, #debt-category-modal, #income-category-modal, #type-modal,
+  #merchant-rule-modal, #income-vendor-rule-modal, #variable-bill-modal,
+  #zbb-item-modal, #recurrence-delete-choice-modal, #transfer-modal,
+  #available-to-spend-modal, #account-modal, #sinking-bucket-modal,
+  #sinking-bucket-activity-modal, #interest-charge-modal, #debt-payment-modal,
+  #backup-import-preview-modal, #finhub-text-entry-modal
+) button:disabled {
+  opacity: .52;
+  cursor: not-allowed;
+  box-shadow: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-finhub-theme] :is(
+    #transaction-modal, #calendar-modal, #bulk-edit-modal, #vendor-rule-modal,
+    #import-rule-modal, #recon-modal, #account-detail-modal, #debt-detail-modal,
+    #joint-bill-modal, #household-settlement-modal, #household-credit-event-modal,
+    #category-modal, #debt-category-modal, #income-category-modal, #type-modal,
+    #merchant-rule-modal, #income-vendor-rule-modal, #variable-bill-modal,
+    #zbb-item-modal, #recurrence-delete-choice-modal, #transfer-modal,
+    #available-to-spend-modal, #account-modal, #sinking-bucket-modal,
+    #sinking-bucket-activity-modal, #interest-charge-modal, #debt-payment-modal,
+    #backup-import-preview-modal, #finhub-text-entry-modal
+  ) button { transition: none !important; }
+}
+</style>
+
+
+
+<style id="finhub-v430-card-section-cohesion-pass4">
+/* v430 visual refinement pass 4 — shared card and section rhythm.
+   Presentation-only; planner overview cards and financial visualizations are excluded. */
+body[data-finhub-theme] :is(
+  .fh-summary-card, .fh-content-card, .fh-settings-category-panel,
+  .fh-settings-status-panel, .fh-settings-subpanel, .fh-settings-backup-panel,
+  .fh-settings-transaction-types-panel
+) {
+  box-sizing: border-box;
+  min-width: 0;
+  border: 1px solid var(--fh-border) !important;
+  border-radius: 1rem !important;
+  background: var(--fh-card) !important;
+  color: var(--fh-ink) !important;
+  box-shadow: var(--fh-component-card-shadow, var(--fh-card-shadow, 0 1px 3px rgba(20,30,50,.07))) !important;
+}
+body[data-finhub-theme] .fh-summary-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .15rem;
+  padding: 1rem !important;
+}
+body[data-finhub-theme] .fh-summary-card-label {
+  color: var(--fh-muted) !important;
+  font-size: .75rem;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: .01em;
+}
+body[data-finhub-theme] .fh-summary-card-value {
+  margin-top: .35rem !important;
+  color: var(--fh-ink) !important;
+  font-size: clamp(1.2rem, 1.5vw, 1.5rem);
+  line-height: 1.25;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+body[data-finhub-theme] .fh-summary-card-note {
+  margin-top: .2rem !important;
+  color: var(--fh-muted) !important;
+  font-size: .7rem;
+  line-height: 1.45;
+}
+body[data-finhub-theme] .fh-page-section-heading { gap: .35rem !important; }
+body[data-finhub-theme] .fh-page-section-heading :is(h2,h3,h4) {
+  color: var(--fh-ink) !important;
+  line-height: 1.3 !important;
+  letter-spacing: -.012em;
+}
+body[data-finhub-theme] .fh-page-section-heading p {
+  color: var(--fh-muted) !important;
+  max-width: 72ch;
+  line-height: 1.5 !important;
+}
+#tab-reports .fh-action-card {
+  box-sizing: border-box;
+  border: 1px solid var(--fh-border) !important;
+  border-radius: 1rem !important;
+  background: var(--fh-card) !important;
+  color: var(--fh-ink) !important;
+  box-shadow: var(--fh-component-card-shadow, var(--fh-card-shadow, 0 1px 3px rgba(20,30,50,.07))) !important;
+  padding: 1rem !important;
+  gap: .75rem !important;
+}
+#tab-reports .fh-action-card-featured { background: var(--fh-raised) !important; }
+#tab-reports .fh-action-card-heading h3 {
+  color: var(--fh-ink) !important;
+  line-height: 1.35 !important;
+}
+#tab-reports .fh-action-card > p {
+  color: var(--fh-muted) !important;
+  line-height: 1.55 !important;
+}
+@media (hover: hover) {
+  body[data-finhub-theme] :is(.fh-summary-card, .fh-content-card, .fh-settings-category-panel,
+    .fh-settings-status-panel, .fh-settings-subpanel, .fh-settings-backup-panel,
+    .fh-settings-transaction-types-panel, #tab-reports .fh-action-card) {
+    transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-finhub-theme] :is(.fh-summary-card, .fh-content-card, .fh-settings-category-panel,
+    .fh-settings-status-panel, .fh-settings-subpanel, .fh-settings-backup-panel,
+    .fh-settings-transaction-types-panel, #tab-reports .fh-action-card) {
+    transition: none !important;
+  }
+}
+</style>
+
+
+
+<style id="finhub-v430-table-readability-pass5">
+/* v430 visual refinement pass 5 — table readability.
+   Presentation-only: no data, sorting, filtering, resizing or calculations changed. */
+body[data-finhub-theme] :is(.fh-data-table, #acc-activity-table) {
+  color: var(--fh-surface-text, var(--fh-ink)) !important;
+  font-variant-numeric: tabular-nums;
+}
+body[data-finhub-theme] :is(.fh-data-table, #acc-activity-table) thead th {
+  padding: .7rem .75rem !important;
+  color: var(--fh-surface-muted, var(--fh-muted)) !important;
+  font-size: .69rem !important;
+  font-weight: 750 !important;
+  letter-spacing: .025em;
+  line-height: 1.35;
+  vertical-align: bottom;
+}
+body[data-finhub-theme] :is(.fh-data-table, #acc-activity-table) tbody td {
+  padding: .62rem .75rem !important;
+  line-height: 1.45;
+  vertical-align: middle;
+}
+body[data-finhub-theme] :is(.fh-data-table, #acc-activity-table) tbody tr {
+  transition: background-color .14s ease;
+}
+body[data-finhub-theme] :is(.fh-data-table, #acc-activity-table) tbody tr:focus-within {
+  outline: 2px solid var(--fh-primary);
+  outline-offset: -2px;
+}
+body[data-finhub-theme] :is(.fh-data-table, #acc-activity-table) :is(th.text-right, td.text-right) {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+body[data-finhub-theme] :is(.fh-data-table, #acc-activity-table) :is(th:first-child, td:first-child) {
+  padding-left: .9rem !important;
+}
+body[data-finhub-theme] :is(.fh-data-table, #acc-activity-table) :is(th:last-child, td:last-child) {
+  padding-right: .9rem !important;
+}
+body[data-finhub-theme] :is(.fh-data-table, #acc-activity-table) td :is(.vendor-name, .transaction-vendor, .description-text) {
+  overflow-wrap: anywhere;
+}
+body[data-finhub-theme] #acc-activity-table {
+  min-width: 680px;
+  table-layout: fixed;
+}
+body[data-finhub-theme] #acc-activity-table th,
+body[data-finhub-theme] #acc-activity-table td { overflow-wrap: break-word; }
+body[data-finhub-theme] #acc-activity-table th:first-child,
+body[data-finhub-theme] #acc-activity-table td:first-child { width: 13%; }
+body[data-finhub-theme] #acc-activity-table th:last-child,
+body[data-finhub-theme] #acc-activity-table td:last-child { width: 18%; }
+
+body[data-finhub-theme] #tx-refund-original-table { table-layout: fixed !important; }
+body[data-finhub-theme] #tx-refund-original-table th,
+body[data-finhub-theme] #tx-refund-original-table td {
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+body[data-finhub-theme] #tx-refund-original-table tbody tr {
+  transition: background-color .14s ease;
+}
+#tab-dashboard :is(.fh-bva-transactions table, .fh-spending-transaction-table table) {
+  font-variant-numeric: tabular-nums;
+}
+#tab-dashboard :is(.fh-bva-transactions, .fh-spending-transaction-table) td {
+  line-height: 1.4;
+  vertical-align: middle;
+}
+#tab-dashboard :is(.fh-bva-transactions, .fh-spending-transaction-table) td:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+body[data-finhub-theme] :is(#tx-refund-table-wrap, #tab-ledger .overflow-x-auto,
+  #tab-reports .overflow-x-auto, #tab-accounts .overflow-x-auto) {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-inline: contain;
+  scrollbar-gutter: stable;
+}
+@media (max-width: 700px) {
+  body[data-finhub-theme] :is(.fh-data-table, #acc-activity-table) { font-size: .72rem !important; }
+  body[data-finhub-theme] :is(.fh-data-table, #acc-activity-table) thead th {
+    padding: .58rem .6rem !important;
+  }
+  body[data-finhub-theme] :is(.fh-data-table, #acc-activity-table) tbody td {
+    padding: .55rem .6rem !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-finhub-theme] :is(.fh-data-table, #acc-activity-table) tbody tr,
+  body[data-finhub-theme] #tx-refund-original-table tbody tr { transition: none !important; }
+}
+</style>
+
 </body>
 
 <style id="finhub-v241-unified-bills-funding-layout">
