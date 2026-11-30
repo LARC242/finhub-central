@@ -46568,4 +46568,91 @@ html body #zbb-item-modal .fh-zbb-modal-actions > button.fh-zbb-modal-cancel-but
     text-align:left!important; white-space:normal!important;
   }
 }
+
+/* Definitive screenshot-matched Transfer button states */
+
+/* Transfer transaction-type button: match the supplied selected/unselected
+   reference screenshots. Keep blue identity in both states, with a stronger
+   blue tint and outline only when selected. */
+body[data-finhub-theme] #transaction-modal #tx-type-cards > button.tx-kind-card[data-tx-kind="Transfer"],
+#transaction-modal #tx-type-cards > button.tx-kind-card[data-tx-kind="Transfer"] {
+  --tx-kind-color: #365ee3 !important;
+  --tx-kind-border: #a9bcff !important;
+  --tx-kind-bg: #f1f4fd !important;
+  --tx-kind-selected-bg: #dfe6fa !important;
+  background: #f1f4fd !important;
+  background-color: #f1f4fd !important;
+  background-image: none !important;
+  border: 1px solid #a9bcff !important;
+  border-color: #a9bcff !important;
+  color: #365ee3 !important;
+  box-shadow: none !important;
+}
+body[data-finhub-theme] #transaction-modal #tx-type-cards > button.tx-kind-card[data-tx-kind="Transfer"].active,
+#transaction-modal #tx-type-cards > button.tx-kind-card[data-tx-kind="Transfer"].active {
+  background: #dfe6fa !important;
+  background-color: #dfe6fa !important;
+  background-image: none !important;
+  border: 2px solid #365ee3 !important;
+  border-color: #365ee3 !important;
+  color: #365ee3 !important;
+  box-shadow: 0 0 0 1px #365ee3 !important;
+}
+#transaction-modal #tx-type-cards > button.tx-kind-card[data-tx-kind="Transfer"] > *,
+#transaction-modal #tx-type-cards > button.tx-kind-card[data-tx-kind="Transfer"] i,
+#transaction-modal #tx-type-cards > button.tx-kind-card[data-tx-kind="Transfer"] span {
+  color: #365ee3 !important;
+}
+/* Coordinated dark-mode version. */
+html.dark body[data-finhub-theme] #transaction-modal #tx-type-cards > button.tx-kind-card[data-tx-kind="Transfer"],
+html.dark #transaction-modal #tx-type-cards > button.tx-kind-card[data-tx-kind="Transfer"] {
+  --tx-kind-color: #79a8ff !important;
+  --tx-kind-border: rgba(121, 168, 255, .62) !important;
+  --tx-kind-bg: rgba(59, 105, 190, .16) !important;
+  --tx-kind-selected-bg: rgba(59, 105, 190, .30) !important;
+  background: rgba(59, 105, 190, .16) !important;
+  background-color: rgba(59, 105, 190, .16) !important;
+  background-image: none !important;
+  border: 1px solid rgba(121, 168, 255, .62) !important;
+  border-color: rgba(121, 168, 255, .62) !important;
+  color: #79a8ff !important;
+  box-shadow: none !important;
+}
+html.dark body[data-finhub-theme] #transaction-modal #tx-type-cards > button.tx-kind-card[data-tx-kind="Transfer"].active,
+html.dark #transaction-modal #tx-type-cards > button.tx-kind-card[data-tx-kind="Transfer"].active {
+  background: rgba(59, 105, 190, .30) !important;
+  background-color: rgba(59, 105, 190, .30) !important;
+  border: 2px solid #79a8ff !important;
+  border-color: #79a8ff !important;
+  color: #a8c7ff !important;
+  box-shadow: 0 0 0 1px #79a8ff !important;
+}
+html.dark #transaction-modal #tx-type-cards > button.tx-kind-card[data-tx-kind="Transfer"] > *,
+html.dark #transaction-modal #tx-type-cards > button.tx-kind-card[data-tx-kind="Transfer"] i,
+html.dark #transaction-modal #tx-type-cards > button.tx-kind-card[data-tx-kind="Transfer"] span {
+  color: #a8c7ff !important;
+}
+
+
+/* Transfer type-card size and border refinement */
+
+/* Fine-tune Transfer type-card proportions to match the other four choices. */
+#transaction-modal #tx-type-cards > button.tx-kind-card[data-tx-kind="Transfer"],
+#transaction-modal #tx-type-cards > button.tx-kind-card[data-tx-kind="Transfer"].active {
+  font-size: 10px !important;
+  line-height: 1.15 !important;
+  font-weight: 700 !important;
+  border-width: 1px !important;
+  box-shadow: none !important;
+  padding: 5px 3px !important;
+}
+#transaction-modal #tx-type-cards > button.tx-kind-card[data-tx-kind="Transfer"] i {
+  font-size: 12px !important;
+}
+#transaction-modal #tx-type-cards > button.tx-kind-card[data-tx-kind="Transfer"] span {
+  font-size: 10px !important;
+  line-height: 1.15 !important;
+  font-weight: 700 !important;
+}
+
 </style>
