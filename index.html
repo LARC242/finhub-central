@@ -5767,8 +5767,8 @@ body[data-finhub-theme] .fh-btn-cancel:disabled {
   <div class="p-4" id="sec-daily-spending-content">
     <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
       <div class="flex flex-wrap items-center gap-4">
-        <div><div class="text-xl font-bold accounting-num" id="daily-spending-total" class="accounting-num">$0.00</div><div class="text-xs text-gray-500">Net expenses</div></div>
-        <div><div class="text-xl font-bold accounting-num" id="daily-spending-average" class="accounting-num">$0.00</div><div class="text-xs text-gray-500">Daily average</div></div>
+        <div><div class="text-xl font-bold accounting-num" id="daily-spending-total">$0.00</div><div class="text-xs text-gray-500">Net expenses</div></div>
+        <div><div class="text-xl font-bold accounting-num" id="daily-spending-average">$0.00</div><div class="text-xs text-gray-500">Daily average</div></div>
       </div>
       <label class="text-xs text-gray-500 font-semibold">Month
         <input class="ml-2 bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1.5 text-xs font-semibold" id="daily-spending-month" type="month" onchange="renderDailySpendingChart(this.value)"/>
@@ -46830,6 +46830,19 @@ html.dark #transaction-modal #tx-type-cards > button.tx-kind-card[data-tx-kind="
  #tab-dashboard .fh-daily-spending-vendor{width:46%}
  #tab-dashboard .fh-daily-spending-amount{width:24%}
  #tab-dashboard .fh-daily-spending-action{width:8%}
+}
+
+
+
+/* Daily Spending KPI values: enforce the same accounting numeral style used
+   by the transaction lists and daily bar amounts, without changing KPI size. */
+#tab-dashboard #daily-spending-total,
+#tab-dashboard #daily-spending-average {
+  font-family: "Courier New", Courier, monospace !important;
+  font-variant-numeric: tabular-nums lining-nums !important;
+  font-feature-settings: "tnum" 1, "lnum" 1 !important;
+  letter-spacing: -0.5px !important;
+  white-space: nowrap !important;
 }
 
 </style>
