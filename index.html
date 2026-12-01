@@ -5752,6 +5752,33 @@ body[data-finhub-theme] .fh-btn-cancel:disabled {
 <div class="hidden mt-5 pt-4 border-t border-gray-200 dark:border-gray-800" id="spending-category-detail"></div>
 </div>
 </div>
+
+<!-- DAILY SPENDING -->
+<div class="dashboard-block bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden" data-dashboard-block="daily-spending">
+  <div class="dashboard-block-header fh-dashboard-disclosure-header">
+    <button aria-controls="sec-daily-spending-content" aria-expanded="true" class="dashboard-block-header-trigger fh-dashboard-disclosure-trigger" onclick="toggleCollapse('sec-daily-spending')" type="button">
+      <span class="fh-dashboard-disclosure-copy">
+        <span class="fh-dashboard-disclosure-title"><i aria-hidden="true" class="fa-solid fa-chart-bar text-violet-500"></i><span>Daily Spending</span></span>
+        <span class="fh-dashboard-disclosure-description" id="daily-spending-summary">Expense transactions by day for the selected month.</span>
+      </span>
+      <i aria-hidden="true" class="fa-solid fa-chevron-down fh-dashboard-disclosure-chevron" id="sec-daily-spending-icon"></i>
+    </button>
+  </div>
+  <div class="p-4" id="sec-daily-spending-content">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+      <div class="flex flex-wrap items-center gap-4">
+        <div><div class="text-xl font-bold accounting-num" id="daily-spending-total" class="accounting-num">$0.00</div><div class="text-xs text-gray-500">Net expenses</div></div>
+        <div><div class="text-xl font-bold accounting-num" id="daily-spending-average" class="accounting-num">$0.00</div><div class="text-xs text-gray-500">Daily average</div></div>
+      </div>
+      <label class="text-xs text-gray-500 font-semibold">Month
+        <input class="ml-2 bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1.5 text-xs font-semibold" id="daily-spending-month" type="month" onchange="renderDailySpendingChart(this.value)"/>
+      </label>
+    </div>
+    <div class="text-xs text-gray-500 mb-2">Every day is shown, including days with no spending. Transfers and debt payments are excluded; linked refunds reduce spending on the refund date.</div>
+    <div id="daily-spending-chart" class="space-y-1.5" role="list" aria-label="Daily net expense totals"></div>
+  </div>
+</div>
+
 <!-- OPTIONAL FINANCIAL TRENDS -->
 <!-- ACCOUNT BALANCES & CLASSIFICATIONS -->
 <!-- UPCOMING CASH FLOW -->
@@ -10531,12 +10558,110 @@ Bonus" rows="4"></textarea></div>
       renderAvailableToSpendSettings();
     }
 
+
+    let dailySpendingExpandedDate = null;
+
+    function toggleDailySpendingDay(date) {
+      dailySpendingExpandedDate = dailySpendingExpandedDate === date ? null : date;
+      const monthInput = document.getElementById('daily-spending-month');
+      renderDailySpendingChart(monthInput?.value);
+    }
+
+    function renderDailySpendingChart(monthValue) {
+      const chart = document.getElementById('daily-spending-chart');
+      if (!chart) return;
+      const monthInput = document.getElementById('daily-spending-month');
+      const now = new Date();
+      const currentMonth = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+      const month = /^\d{4}-\d{2}$/.test(monthValue || '') ? monthValue : (monthInput?.value || state.dashboardSelectedMonth || currentMonth);
+      if (monthInput && monthInput.value !== month) monthInput.value = month;
+      const match = /^(\d{4})-(\d{2})$/.exec(month);
+      if (!match) return;
+      const year = Number(match[1]), monthNumber = Number(match[2]);
+      if (monthNumber < 1 || monthNumber > 12) return;
+      const daysInMonth = new Date(year, monthNumber, 0).getDate();
+      const start = `${month}-01`, end = `${month}-${String(daysInMonth).padStart(2,'0')}`;
+      const daily = Array.from({length:daysInMonth}, (_,i) => ({
+        day:i+1, date:`${month}-${String(i+1).padStart(2,'0')}`,
+        amountCents:0, expenseCents:0, refundCents:0, transactions:[]
+      }));
+      const byDate = new Map(daily.map(item => [item.date,item]));
+      (Array.isArray(state.transactions) ? state.transactions : []).forEach(transaction => {
+        if (!transaction || transaction.type !== 'Expense' || typeof transaction.date !== 'string' ||
+            transaction.date < start || transaction.date > end || transaction.category === 'Transfer' ||
+            String(transaction.desc || '').toLowerCase().startsWith('transfer ')) return;
+        const day = byDate.get(transaction.date);
+        if (!day) return;
+        const components = getExpenseReportingComponents(transaction);
+        const cents = components.reduce((sum,component) => sum + Math.round((Number(component.amount)||0)*100),0);
+        if (cents < 0) day.refundCents += Math.abs(cents);
+        else day.expenseCents += cents;
+        day.amountCents += cents;
+        day.transactions.push({transaction, cents});
+      });
+      const totalCents = daily.reduce((sum,item)=>sum+item.amountCents,0);
+      const averageCents = Math.round(totalCents / daysInMonth);
+      const maxCents = Math.max(0,...daily.map(item=>item.amountCents));
+      const totalEl = document.getElementById('daily-spending-total');
+      const averageEl = document.getElementById('daily-spending-average');
+      const summaryEl = document.getElementById('daily-spending-summary');
+      if (totalEl) totalEl.textContent = formatFinancial(totalCents/100);
+      if (averageEl) averageEl.textContent = formatFinancial(averageCents/100);
+      if (summaryEl) {
+        const monthDate = new Date(year,monthNumber-1,1);
+        summaryEl.textContent = `Daily expense totals · ${monthDate.toLocaleDateString(undefined,{month:'long',year:'numeric'})}`;
+      }
+      const money = cents => formatFinancial(cents/100);
+      chart.innerHTML = daily.map(item => {
+        const width = maxCents > 0 ? Math.max(0,item.amountCents)/maxCents*100 : 0;
+        const amountLabel = item.amountCents < 0 ? `−${money(Math.abs(item.amountCents))}` : money(item.amountCents);
+        const status = item.amountCents < 0 ? `Net refund ${money(Math.abs(item.amountCents))}` :
+          item.amountCents === 0 ? 'No net spending' : `${money(item.amountCents)} net spending`;
+        const dateLabel = `${month}-${String(item.day).padStart(2,'0')}`;
+        const expanded = dailySpendingExpandedDate === dateLabel;
+        const transactionDetails = item.transactions.length ? `<div class="fh-daily-spending-transaction-table overflow-x-auto">
+          <table class="w-full">
+            <tbody>${item.transactions.map(({transaction,cents}) => {
+              const vendor = transaction.vendor || transaction.payee || transaction.desc || transaction.description || transaction.bankDescription || 'Vendor not recorded';
+              const description = transaction.desc || transaction.description || transaction.bankDescription || '';
+              const signed = cents < 0 ? `(${money(Math.abs(cents))})` : money(cents);
+              const dateText = formatDateMDY(transaction.date);
+              const txId = String(transaction.id || '');
+              const openAction = transaction.type === 'Interest Charge'
+                ? `openInterestChargeModal('${escapeHtml(txId)}')`
+                : transaction.type === 'Debt Payment' && transaction.debtPaymentId
+                  ? `openDebtPaymentModal('${escapeHtml(String(transaction.debtPaymentId))}')`
+                  : `openTransactionModal('${escapeHtml(txId)}')`;
+              return `<tr>
+                <td class="fh-daily-spending-date">${escapeHtml(dateText)}</td>
+                <td class="fh-daily-spending-vendor"><div class="font-semibold truncate">${escapeHtml(vendor)}</div>${description && description !== vendor ? `<div class="fh-daily-spending-description truncate">${escapeHtml(description)}</div>` : ''}</td>
+                <td class="fh-daily-spending-amount accounting-num ${cents<0?'is-refund':''}">${signed}</td>
+                <td class="fh-daily-spending-action"><button type="button" class="fh-daily-spending-open" onclick="${openAction}" title="Open transaction details" aria-label="Open transaction for ${escapeHtml(vendor)} dated ${escapeHtml(dateText)}"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></button></td>
+              </tr>`;
+            }).join('')}</tbody>
+          </table>
+        </div>` : `<div class="fh-daily-spending-empty">No expense transactions recorded for this day.</div>`;
+        return `<div class="fh-daily-spending-day-group">
+          <button type="button" class="fh-daily-spending-row fh-daily-spending-row-button" aria-expanded="${expanded}" aria-controls="daily-spending-details-${dateLabel}" onclick="toggleDailySpendingDay('${dateLabel}')" title="${dateLabel}: ${status}. Click to ${expanded?'hide':'view'} transactions.">
+            <span class="fh-daily-spending-day">${String(item.day).padStart(2,'0')}</span>
+            <div class="fh-daily-spending-track"><div class="fh-daily-spending-fill" style="width:${width.toFixed(2)}%"></div></div>
+            <span class="fh-daily-spending-value accounting-num ${item.amountCents<0?'is-refund':''}">${amountLabel}</span>
+          </button>
+          <div class="fh-daily-spending-details ${expanded?'':'hidden'}" id="daily-spending-details-${dateLabel}">
+            <div class="px-3 pt-2 pb-1 text-xs font-semibold fh-theme-muted">${dateLabel} · ${item.transactions.length} expense transaction${item.transactions.length===1?'':'s'}</div>
+            ${transactionDetails}
+          </div>
+        </div>`;
+      }).join('');
+    }
+
     function renderDashboard() {
       updateSidebarNetWorth();
       renderAvailableToSpend();
       renderDashboardUpcoming();
       renderMonthlyOverviewPage();
       renderSpendingCategoryChart();
+      renderDailySpendingChart();
       applyDashboardBudgetCollapseState();
       applyDashboardOrder();
       applyPrivacyBlurState();
@@ -46653,6 +46778,58 @@ html.dark #transaction-modal #tx-type-cards > button.tx-kind-card[data-tx-kind="
   font-size: 10px !important;
   line-height: 1.15 !important;
   font-weight: 700 !important;
+}
+
+
+
+/* Daily Spending dashboard chart */
+#tab-dashboard .fh-daily-spending-row{display:grid;grid-template-columns:2.4rem minmax(0,1fr) 5.8rem;align-items:center;gap:.6rem;min-height:1.15rem}
+#tab-dashboard .fh-daily-spending-day{font-size:.68rem;font-variant-numeric:tabular-nums;color:var(--fh-muted,var(--text-secondary,#756b86));text-align:right}
+#tab-dashboard .fh-daily-spending-track{height:.55rem;overflow:hidden;border-radius:999px;background:var(--fh-raised,var(--surface-secondary,#eee8f7))}
+#tab-dashboard .fh-daily-spending-fill{height:100%;min-width:0;border-radius:999px;background:var(--fh-primary,#7543d6);transition:width .2s ease}
+#tab-dashboard .fh-daily-spending-value{font-size:.68rem;font-weight:650;font-variant-numeric:tabular-nums;text-align:right;color:var(--fh-ink,var(--text-primary,#29213c));white-space:nowrap}
+#tab-dashboard .fh-daily-spending-value.is-refund{color:var(--fh-status-income,var(--status-income,#168a69))}
+@media(max-width:520px){#tab-dashboard .fh-daily-spending-row{grid-template-columns:2rem minmax(0,1fr) 5rem;gap:.4rem}#tab-dashboard .fh-daily-spending-value,#tab-dashboard .fh-daily-spending-day{font-size:.62rem}}
+
+
+
+/* Daily spending drill-down and standard accounting number typography */
+#tab-dashboard .fh-daily-spending-row-button{width:100%;border:0;background:transparent;text-align:inherit;cursor:pointer;border-radius:.45rem;padding:.18rem .12rem;transition:background-color .12s ease}
+#tab-dashboard .fh-daily-spending-row-button:hover,#tab-dashboard .fh-daily-spending-row-button[aria-expanded="true"]{background:var(--fh-raised,var(--surface-secondary,#eee8f7))}
+#tab-dashboard .fh-daily-spending-row-button:focus-visible{outline:2px solid var(--fh-primary,#7543d6);outline-offset:2px}
+#tab-dashboard .fh-daily-spending-details{margin:.1rem 0 .55rem 2.9rem;border-left:2px solid var(--fh-border,var(--border-primary,#dcd3e9));background:var(--fh-card,var(--surface-primary,#fff));border-radius:0 .5rem .5rem 0}
+#tab-dashboard .fh-daily-spending-transaction{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.75rem;align-items:center;padding:.45rem .75rem;border-top:1px solid var(--fh-border,var(--border-primary,#e5e7eb));font-size:.78rem;color:var(--fh-ink,var(--text-primary,#29213c))}
+#tab-dashboard .fh-daily-spending-transaction .is-refund{color:var(--fh-status-income,var(--status-income,#168a69))}
+#tab-dashboard #daily-spending-total,#tab-dashboard #daily-spending-average{font-family:var(--fh-accounting-font,var(--accounting-font,inherit));font-variant-numeric:tabular-nums}
+@media(max-width:520px){#tab-dashboard .fh-daily-spending-details{margin-left:2.25rem}#tab-dashboard .fh-daily-spending-transaction{font-size:.72rem;padding:.4rem .55rem}}
+
+
+
+/* Daily spending details: compact rows matching the category transaction list */
+#tab-dashboard .fh-daily-spending-details{margin:.12rem 0 .35rem 2.25rem;border:1px solid var(--fh-border,var(--border-primary,#dcd3e9));border-radius:.55rem;overflow:hidden;background:var(--fh-card,var(--surface-primary,#fff))}
+#tab-dashboard .fh-daily-spending-details>div:first-child{padding:.35rem .55rem!important;font-size:.68rem!important;line-height:1.1rem!important;border-bottom:1px solid var(--fh-border,var(--border-primary,#dcd3e9))}
+#tab-dashboard .fh-daily-spending-transaction-table table{border-collapse:collapse;table-layout:fixed}
+#tab-dashboard .fh-daily-spending-transaction-table tr:nth-child(even){background:var(--fh-raised,rgba(124,94,180,.08))}
+#tab-dashboard .fh-daily-spending-transaction-table td{padding:.34rem .55rem;border-top:1px solid var(--fh-border,rgba(148,163,184,.2));font-size:.72rem;line-height:1.15rem;color:var(--fh-ink,var(--text-primary,#29213c));vertical-align:middle}
+#tab-dashboard .fh-daily-spending-transaction-table tr:first-child td{border-top:0}
+#tab-dashboard .fh-daily-spending-date{width:17%;white-space:nowrap;color:var(--fh-muted,var(--text-secondary,#756b86))}
+#tab-dashboard .fh-daily-spending-vendor{width:53%;min-width:0}
+#tab-dashboard .fh-daily-spending-description{font-size:.62rem;line-height:.85rem;color:var(--fh-muted,var(--text-secondary,#756b86))}
+#tab-dashboard .fh-daily-spending-amount{width:22%;text-align:right;white-space:nowrap;font-weight:650}
+#tab-dashboard .fh-daily-spending-amount.is-refund{color:var(--fh-status-income,var(--status-income,#168a69))}
+#tab-dashboard .fh-daily-spending-action{width:8%;text-align:center}
+#tab-dashboard .fh-daily-spending-open{display:inline-flex;align-items:center;justify-content:center;width:1.45rem;height:1.45rem;border:0;border-radius:.3rem;background:transparent;color:var(--fh-muted,#8b8498);cursor:pointer}
+#tab-dashboard .fh-daily-spending-open:hover{color:var(--fh-primary,#7543d6);background:var(--fh-hover,rgba(124,94,180,.1))}
+#tab-dashboard .fh-daily-spending-open:focus-visible{outline:2px solid var(--fh-primary,#7543d6);outline-offset:2px}
+#tab-dashboard .fh-daily-spending-empty{padding:.45rem .6rem;font-size:.68rem;color:var(--fh-muted,var(--text-secondary,#756b86))}
+#tab-dashboard .fh-daily-spending-row-button{padding:.12rem .1rem}
+@media(max-width:560px){
+ #tab-dashboard .fh-daily-spending-details{margin-left:1.9rem}
+ #tab-dashboard .fh-daily-spending-transaction-table td{padding:.3rem .35rem;font-size:.65rem}
+ #tab-dashboard .fh-daily-spending-date{width:22%}
+ #tab-dashboard .fh-daily-spending-vendor{width:46%}
+ #tab-dashboard .fh-daily-spending-amount{width:24%}
+ #tab-dashboard .fh-daily-spending-action{width:8%}
 }
 
 </style>
