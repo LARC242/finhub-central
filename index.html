@@ -43818,6 +43818,31 @@ html body[data-finhub-theme] #tab-biweekly details#fh-fixed-bill-reserves-disclo
 }
 </style>
 
+
+<style id="finhub-daily-spending-full-width-drilldown-v3">
+/* Expanded transaction list aligns with the full daily bar, including weekday/day. */
+#tab-dashboard .fh-daily-spending-day-group{
+  width:100%!important;
+  min-width:0!important;
+}
+#tab-dashboard .fh-daily-spending-details{
+  display:block;
+  width:100%!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+  margin:.12rem 0 .55rem 0!important;
+  border:1px solid var(--fh-border,var(--border-primary,#dcd3e9))!important;
+  border-left:1px solid var(--fh-border,var(--border-primary,#dcd3e9))!important;
+  border-radius:.55rem!important;
+  overflow:hidden!important;
+}
+#tab-dashboard .fh-daily-spending-details.hidden{display:none!important}
+#tab-dashboard .fh-daily-spending-details>div:first-child{
+  padding-left:.75rem!important;
+  padding-right:.75rem!important;
+}
+</style>
+
 </body>
 
 <style id="finhub-v241-unified-bills-funding-layout">
