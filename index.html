@@ -2371,9 +2371,9 @@ body[data-finhub-theme] #account-detail-modal .acc-filter-trigger.has-active-fil
 .fh-info-trigger{display:inline-flex;align-items:center;justify-content:center;width:1.25rem;height:1.25rem;flex:0 0 1.25rem;border-radius:999px;color:var(--fh-primary,var(--text-muted,#a78bfa));font-size:.78rem;opacity:.9;vertical-align:middle}
 .fh-info-trigger:hover,.fh-info-trigger:focus-visible{background:var(--fh-surface-hover,rgba(148,163,184,.14));opacity:1;outline:2px solid transparent}
 
-/* Monthly Performance: one authoritative responsive two-column grid. */
-.fh-monthly-performance-grid{display:block;column-count:2;column-gap:1rem;column-fill:balance;width:100%;min-width:0}
-.fh-monthly-performance-grid>[data-dashboard-block]{display:inline-block;vertical-align:top;break-inside:avoid;page-break-inside:avoid;min-width:0;max-width:100%;width:100%;margin:0 0 1rem;border-radius:1rem!important;cursor:grab}
+/* Dashboard cards auto-fit to the available width without forced equal-height rows. */
+.fh-monthly-performance-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));align-items:start;gap:1rem;width:100%;min-width:0}
+.fh-monthly-performance-grid>[data-dashboard-block]{display:block;align-self:start;min-width:0;max-width:100%;width:100%;margin:0;border-radius:1rem!important;cursor:grab}
 .fh-monthly-performance-grid>[data-dashboard-block]:active{cursor:grabbing}
 .fh-monthly-performance-grid>[data-dashboard-block].dragging{opacity:.48}
 .fh-monthly-performance-grid>[data-dashboard-block].drop-target{outline:2px dashed var(--fh-primary,#a78bfa);outline-offset:3px}
@@ -2426,13 +2426,13 @@ body[data-finhub-theme] #account-detail-modal .acc-filter-trigger.has-active-fil
 .accounts-group-panel>summary:focus-visible{outline:2px solid var(--fh-primary,#a78bfa);outline-offset:3px;border-radius:.4rem}
 
 @media (min-width:561px) and (max-width:1050px){
-  .fh-monthly-performance-grid{column-gap:.7rem}
+  .fh-monthly-performance-grid{gap:.7rem}
   .fh-monthly-performance-grid .fh-dashboard-disclosure-description{font-size:.63rem!important}
   #tab-dashboard [data-dashboard-block="spending"] #spending-category-chart{grid-template-columns:minmax(110px,.7fr) minmax(0,1.3fr);gap:.5rem}
   #tab-dashboard [data-dashboard-block="spending"] .spending-donut{width:clamp(125px,15vw,160px);height:clamp(125px,15vw,160px);min-width:120px;min-height:120px}
 }
 @media (max-width:560px){
-  .fh-monthly-performance-grid{column-count:1;column-gap:0}
+  .fh-monthly-performance-grid{grid-template-columns:minmax(0,1fr);gap:.75rem}
   .fh-monthly-performance-grid>[data-dashboard-block]{max-width:100%}
   #tab-dashboard [data-dashboard-block="spending"] #spending-category-chart{grid-template-columns:minmax(0,1fr);justify-items:center}
   #tab-dashboard [data-dashboard-block="spending"] .spending-donut{width:min(220px,62vw);height:min(220px,62vw);min-width:135px;min-height:135px}
@@ -9708,7 +9708,7 @@ Bonus" rows="4"></textarea></div>
           status.key==='paid'||status.key==='received' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300' :
           status.key==='needs-review' ? 'bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-300' : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300';
         return `<div class="fh-dashboard-upcoming-item flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 text-xs" data-upcoming-status="${status.key}">
-          <div class="fh-dashboard-upcoming-title min-w-0"><div class="flex flex-wrap items-center gap-2"><span class="font-semibold truncate">${escapeHtml(b.vendor || b.desc || label)}</span><span class="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${statusColor}">${status.label}</span></div><div class="text-gray-400">${formatDateMDY(b.date)} · ${label}</div>${b.desc && b.vendor ? `<div class="text-gray-500 text-[10px] mt-0.5">${escapeHtml(b.desc)}</div>` : ''}</div>
+          <div class="fh-dashboard-upcoming-title min-w-0"><div class="flex flex-wrap items-center gap-2"><span class="font-semibold truncate">${escapeHtml(b.vendor || b.desc || label)}</span><span class="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${statusColor}">${status.label}</span></div><div class="text-gray-400">${formatDateMDY(b.date)} · ${label}</div>${b.desc && b.vendor && String(b.desc).trim().toLowerCase() !== String(b.vendor).trim().toLowerCase() ? `<div class="text-gray-500 text-[10px] mt-0.5">${escapeHtml(b.desc)}</div>` : ''}</div>
           <div class="fh-dashboard-upcoming-actions flex flex-wrap items-center justify-end gap-2"><div class="fh-dashboard-upcoming-amount text-right"><div class="font-bold accounting-num ${income ? 'finhub-money-in' : 'finhub-money-out'}">${isCompleted?formatFinancial(0):formatFinancial(amount,!income)}</div>${settlement.paidCents>0&&!isCompleted?`<div class="text-[10px] text-amber-600">${formatFinancial(settlement.paidCents/100)} paid so far</div>`:''}</div>
           ${isCompleted?'':`<button type="button" onclick="markDashboardCalendarItemPaid(decodeURIComponent('${encodeURIComponent(String(b.id))}'))" class="px-2.5 py-1.5 rounded-lg text-white text-[11px] font-semibold whitespace-nowrap">${income?'Record Income':'Record Payment'}</button>`}
           <button type="button" onclick="openDashboardCalendarItem(decodeURIComponent('${encodeURIComponent(String(b.id))}'))" class="text-indigo-500 font-semibold whitespace-nowrap" title="Open this item in the Calendar"><i class="fa-solid fa-arrow-up-right-from-square"></i></button></div>
@@ -9750,8 +9750,7 @@ Bonus" rows="4"></textarea></div>
 
     function getMonthlyPerformanceBlockIds() {
       const grid=getMonthlyPerformanceGrid();
-      return grid ? [...grid.children]
-        .filter(el=>el.matches('[data-dashboard-block]'))
+      return grid ? [...grid.querySelectorAll(':scope > .fh-dashboard-column > [data-dashboard-block]')]
         .map(el=>el.dataset.dashboardBlock) : [];
     }
 
@@ -9760,63 +9759,110 @@ Bonus" rows="4"></textarea></div>
       const grid=getMonthlyPerformanceGrid();
       if(!section||!grid) return;
       section.querySelectorAll('.dashboard-group-heading,.dashboard-order-controls').forEach(el=>el.remove());
-      const preferred=['spending','upcoming','budget-performance','debt-savings','cashflow-trend'];
-      const blocks=[...grid.children].filter(b=>b.matches('[data-dashboard-block]')&&preferred.includes(b.dataset.dashboardBlock));
+
+      const preferred=['upcoming','spending','daily-spending','budget-performance','debt-savings','cashflow-trend'];
+      const cards=[...grid.querySelectorAll('[data-dashboard-block]')].filter(b=>preferred.includes(b.dataset.dashboardBlock));
       const saved=Array.isArray(state.dashboardOrder)?state.dashboardOrder:[];
       const order=[...saved.filter(id=>preferred.includes(id)),...preferred.filter(id=>!saved.includes(id))];
-      blocks.sort((a,b)=>order.indexOf(a.dataset.dashboardBlock)-order.indexOf(b.dataset.dashboardBlock));
-      blocks.forEach(block=>grid.appendChild(block));
-      blocks.forEach(block=>{
-        block.draggable=false;
-        const title=block.querySelector('.fh-dashboard-disclosure-title');
+      cards.sort((a,b)=>order.indexOf(a.dataset.dashboardBlock)-order.indexOf(b.dataset.dashboardBlock));
+
+      // Three independent vertical stacks eliminate the large blank spaces that
+      // CSS grid rows create when one card is much taller than its neighbours.
+      let columns=[...grid.querySelectorAll(':scope > .fh-dashboard-column')];
+      if(columns.length!==3){
+        grid.querySelectorAll(':scope > .fh-dashboard-column').forEach(c=>c.remove());
+        columns=[];
+        for(let n=0;n<3;n++){
+          const col=document.createElement('div');
+          col.className='fh-dashboard-column';
+          col.dataset.dashboardColumn=String(n);
+          grid.appendChild(col);
+          columns.push(col);
+        }
+      }
+      const columnFor={upcoming:0,'budget-performance':0,spending:1,'debt-savings':1,'daily-spending':2,'cashflow-trend':2};
+      cards.forEach(card=>columns[columnFor[card.dataset.dashboardBlock]??0].appendChild(card));
+
+      // Keep existing drag grips visible. Reordering within/between columns uses
+      // pointer movement and moves the card to the column under the pointer.
+      if(!grid.dataset.verticalDragReady){
+        grid.dataset.verticalDragReady='true';
+        let active=null;
+        const locateCard=(x,y)=>{
+          const hit=document.elementFromPoint(x,y);
+          const card=hit?.closest?.('[data-dashboard-block]');
+          return card&&grid.contains(card)?card:null;
+        };
+        const finish=()=>{
+          if(!active)return;
+          const {card,placeholder}=active;
+          if(placeholder.parentElement) placeholder.parentElement.insertBefore(card,placeholder);
+          placeholder.remove();
+          card.classList.remove('dragging');
+          grid.querySelectorAll('.drop-target').forEach(x=>x.classList.remove('drop-target'));
+          state.dashboardOrder=getMonthlyPerformanceBlockIds();
+          saveData();
+          active=null;
+        };
+        grid.addEventListener('finhub-start-card-drag',e=>{active=e.detail;});
+        grid.addEventListener('pointermove',e=>{
+          if(!active)return;
+          e.preventDefault();
+          const target=locateCard(e.clientX,e.clientY);
+          const columnHit=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('.fh-dashboard-column');
+          if(target&&target!==active.card){
+            const r=target.getBoundingClientRect();
+            target.parentElement.insertBefore(active.placeholder,e.clientY>r.top+r.height/2?target.nextSibling:target);
+            target.classList.add('drop-target');
+          }else if(columnHit&&grid.contains(columnHit)&&!target){
+            columnHit.appendChild(active.placeholder);
+          }
+          grid.querySelectorAll('[data-dashboard-block]').forEach(x=>{if(x!==target)x.classList.remove('drop-target');});
+        },{passive:false});
+        grid.addEventListener('pointerup',finish);
+        grid.addEventListener('pointercancel',finish);
+        window.addEventListener('blur',finish);
+      }
+
+      cards.forEach(card=>{
+        const title=card.querySelector('.fh-dashboard-disclosure-title');
         if(title&&!title.querySelector('.fh-dashboard-drag-handle')){
           const handle=document.createElement('span');
           handle.className='fh-dashboard-drag-handle';
-          handle.draggable=true;
-          handle.setAttribute('role','button');
-          handle.setAttribute('tabindex','0');
-          handle.setAttribute('aria-label','Drag to rearrange section');
-          handle.title='Drag to rearrange';
+          handle.setAttribute('role','button');handle.setAttribute('tabindex','0');
+          handle.setAttribute('aria-label','Drag to rearrange section');handle.title='Drag to rearrange';
           handle.innerHTML='<i class="fa-solid fa-grip-vertical" aria-hidden="true"></i>';
           title.insertBefore(handle,title.firstChild);
         }
-        const handle=block.querySelector('.fh-dashboard-drag-handle');
-        if(handle){
-          handle.ondragstart=e=>{
-            e.stopPropagation();
-            e.dataTransfer.effectAllowed='move';
-            e.dataTransfer.setData('text/dashboard-block',block.dataset.dashboardBlock);
-            block.classList.add('dragging');
-          };
-          handle.ondragend=()=>{
-            block.classList.remove('dragging');
-            grid.querySelectorAll('.dashboard-block').forEach(x=>x.classList.remove('drop-target'));
-          };
-          handle.onkeydown=e=>{
-            if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;
+        const handle=card.querySelector('.fh-dashboard-drag-handle');
+        if(handle&&!handle.dataset.verticalDragBound){
+          handle.dataset.verticalDragBound='true';
+          handle.addEventListener('pointerdown',e=>{
+            if(e.button!==0&&e.pointerType==='mouse')return;
+            e.preventDefault();e.stopPropagation();
+            const placeholder=document.createElement('div');
+            placeholder.className='fh-dashboard-drag-placeholder';
+            placeholder.style.height=card.getBoundingClientRect().height+'px';
+            placeholder.style.minHeight='5rem';
+            placeholder.style.border='2px dashed var(--fh-primary,#7543d6)';
+            placeholder.style.borderRadius='1rem';
+            card.parentElement.insertBefore(placeholder,card);
+            card.classList.add('dragging');
+            grid.dispatchEvent(new CustomEvent('finhub-start-card-drag',{detail:{card,placeholder}}));
+          });
+          handle.addEventListener('keydown',e=>{
+            if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
             e.preventDefault();
-            moveDashboardBlock(block.dataset.dashboardBlock,e.key==='ArrowUp'?-1:1);
-          };
+            const ids=getMonthlyPerformanceBlockIds(),idx=ids.indexOf(card.dataset.dashboardBlock);
+            const delta=['ArrowUp','ArrowLeft'].includes(e.key)?-1:1;
+            if(idx+delta>=0&&idx+delta<ids.length)moveDashboardBlock(card.dataset.dashboardBlock,delta);
+          });
         }
-        block.ondragover=e=>{e.preventDefault();e.dataTransfer.dropEffect='move';block.classList.add('drop-target');};
-        block.ondragleave=e=>{if(!block.contains(e.relatedTarget))block.classList.remove('drop-target');};
-        block.ondrop=e=>{
-          e.preventDefault();
-          block.classList.remove('drop-target');
-          const dragged=e.dataTransfer.getData('text/dashboard-block');
-          const source=[...grid.children].find(x=>x.matches('[data-dashboard-block]')&&x.dataset.dashboardBlock===dragged);
-          if(!source||source===block)return;
-          const rect=block.getBoundingClientRect();
-          const after=e.clientY>rect.top+rect.height/2;
-          grid.insertBefore(source,after?block.nextSibling:block);
-          state.dashboardOrder=getMonthlyPerformanceBlockIds();
-          saveData();
-        };
       });
       state.dashboardOrder=getMonthlyPerformanceBlockIds();
     }
 
-    function resetDashboardOrder(){state.dashboardOrder=['spending','upcoming','budget-performance','debt-savings','cashflow-trend'];saveData();applyDashboardOrder();}
+    function resetDashboardOrder(){state.dashboardOrder=['spending','daily-spending','upcoming','budget-performance','debt-savings','cashflow-trend'];saveData();applyDashboardOrder();}
     function moveDashboardBlock(id,delta){const ids=getMonthlyPerformanceBlockIds();const i=ids.indexOf(id),j=i+delta;if(i<0||j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];state.dashboardOrder=ids;saveData();applyDashboardOrder();}
     function reorderDashboardBlocks(from,to){const ids=getMonthlyPerformanceBlockIds();const i=ids.indexOf(from),j=ids.indexOf(to);if(i<0||j<0)return;ids.splice(j,0,ids.splice(i,1)[0]);state.dashboardOrder=ids;saveData();applyDashboardOrder();}
 
@@ -10643,7 +10689,7 @@ Bonus" rows="4"></textarea></div>
         </div>` : `<div class="fh-daily-spending-empty">No expense transactions recorded for this day.</div>`;
         return `<div class="fh-daily-spending-day-group">
           <button type="button" class="fh-daily-spending-row fh-daily-spending-row-button" aria-expanded="${expanded}" aria-controls="daily-spending-details-${dateLabel}" onclick="toggleDailySpendingDay('${dateLabel}')" title="${dateLabel}: ${status}. Click to ${expanded?'hide':'view'} transactions.">
-            <span class="fh-daily-spending-day">${String(item.day).padStart(2,'0')}</span>
+            <span class="fh-daily-spending-day" aria-label="${new Date(year,monthNumber-1,item.day).toLocaleDateString('en-CA',{weekday:'long'})} ${item.day}">${new Date(year,monthNumber-1,item.day).toLocaleDateString('en-CA',{weekday:'narrow'})} ${String(item.day).padStart(2,'0')}</span>
             <div class="fh-daily-spending-track"><div class="fh-daily-spending-fill" style="width:${width.toFixed(2)}%"></div></div>
             <span class="fh-daily-spending-value accounting-num ${item.amountCents<0?'is-refund':''}">${amountLabel}</span>
           </button>
@@ -14929,14 +14975,17 @@ ${acc.name}`);
     // Remove only the Allocation-section relationship. The underlying bank account,
     // savings buckets, balances, transaction history and reconciliation records remain intact.
     function openSavingsAccountLinkManager(accountId) {
-      const account = (state.accounts || []).find(item => String(item.id) === String(accountId));
-      if (!account) { alert('That bank account could not be found.'); return; }
+      const allLinks = String(accountId || '') === '__all__';
+      const account = allLinks ? null : (state.accounts || []).find(item => String(item.id) === String(accountId));
+      if (!allLinks && !account) { alert('That bank account could not be found.'); return; }
       const ledger = sinkingBucketLedger();
-      const buckets = (ledger.buckets || []).filter(bucket => String(bucket.accountId || bucket.linkedAccountId || '') === String(accountId) && bucket.archived !== true);
+      const buckets = (ledger.buckets || []).filter(bucket =>
+        bucket.archived !== true && (allLinks || String(bucket.accountId || bucket.linkedAccountId || '') === String(accountId))
+      );
       const templates = Object.entries(state.zbbTemplates || {});
       const lines = [];
       templates.forEach(([period, template]) => (template.savings || []).forEach(item => {
-        if (item && item.allocationOnly === true && String(item.linkedAccountId || '') === String(accountId)) lines.push({period, item});
+        if (item && item.allocationOnly === true && (allLinks || String(item.linkedAccountId || '') === String(accountId))) lines.push({period, item});
       }));
       let modal = document.getElementById('fh-savings-account-link-manager');
       if (!modal) {
@@ -14949,7 +14998,7 @@ ${acc.name}`);
       const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
       const activeAccounts = (state.accounts || []).filter(a => a.type === 'asset' && !a.archived && a.isArchived !== true);
       const options = current => `<option value="">Not linked</option>` + activeAccounts.map(a => `<option value="${esc(a.id)}" ${String(a.id)===String(current)?'selected':''}>${esc(a.name)}</option>`).join('');
-      document.getElementById('fh-savings-link-manager-account').textContent = account.name;
+      document.getElementById('fh-savings-link-manager-account').textContent = allLinks ? 'All sinking-fund buckets and paycheque allocation lines' : account.name;
       const rows = [
         ...buckets.map(bucket => `<div class="rounded-xl border border-gray-200 dark:border-gray-700 p-3" data-link-kind="bucket" data-record-id="${esc(bucket.id)}"><div class="font-semibold text-sm mb-2">Bucket · ${esc(bucket.name)}</div><label class="block text-xs text-gray-500 mb-1">Linked bank account</label><select class="fh-link-manager-select w-full rounded-lg px-3 py-2 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">${options(bucket.accountId || bucket.linkedAccountId)}</select></div>`),
         ...lines.map(({period,item}) => `<div class="rounded-xl border border-gray-200 dark:border-gray-700 p-3" data-link-kind="line" data-record-id="${esc(item.id)}" data-period="${esc(period)}"><div class="font-semibold text-sm mb-2">Allocation line · ${esc(item.name)} <span class="text-xs text-gray-500">(${esc(period)})</span></div><label class="block text-xs text-gray-500 mb-1">Linked bank account</label><select class="fh-link-manager-select w-full rounded-lg px-3 py-2 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">${options(item.linkedAccountId)}</select></div>`)
@@ -14974,6 +15023,8 @@ ${acc.name}`);
       });
       saveData(); closeSavingsAccountLinkManager(); renderZbbPlanner();
     }
+    function openAllSavingsAccountLinks() { openSavingsAccountLinkManager('__all__'); }
+    window.openAllSavingsAccountLinks = openAllSavingsAccountLinks;
     window.openSavingsAccountLinkManager = openSavingsAccountLinkManager;
     window.closeSavingsAccountLinkManager = closeSavingsAccountLinkManager;
     window.saveSavingsAccountLinkManager = saveSavingsAccountLinkManager;
@@ -15299,10 +15350,11 @@ ${acc.name}`);
               </div>`;
             }).join('')
           : group.items.map(item => `<div class="fh-savings-allocation-bucket-line"><div class="fh-savings-allocation-bucket-main"><strong>${esc(item.name || 'Savings allocation')}</strong><strong class="accounting-num">${money(item.savedBal)}</strong></div><span class="fh-savings-account-unlinked">No bucket ledger linked</span></div>`).join('');
-        const bucketBreakdown = `<details class="fh-savings-allocation-breakdown"><summary aria-label="Show ${esc(title)} account allocation details" title="Show account allocation details"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i><span>Account details</span></summary><div class="fh-savings-allocation-breakdown-body">
+        const allocationDisclosureKey = String(account?.id || group.items[0]?.id || index);
+        const allocationDisclosureOpen = !!(state.savingsAllocationExpanded && state.savingsAllocationExpanded[allocationDisclosureKey]);
+        const bucketBreakdown = `<details class="fh-savings-allocation-breakdown" data-savings-allocation-disclosure="${esc(allocationDisclosureKey)}" ${allocationDisclosureOpen ? 'open' : ''}><summary aria-label="Show ${esc(title)} account allocation details" title="Show account allocation details"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i><span>Account details</span></summary><div class="fh-savings-allocation-breakdown-body">
           ${allocationLineRows ? `<details class="fh-savings-subsection-disclosure" open><summary><span>Paycheque contribution plans</span><span class="fh-savings-subsection-count">${allocationLineItems.length}</span></summary><div class="fh-savings-allocation-lines-visible">${allocationLineRows}</div></details>` : ''}
-          <div class="fh-savings-allocation-linked-account"><span>Linked bank account</span><strong>${esc(account?.name || 'Not linked')}</strong>${group.items.some(item => item && item.allocationOnly !== true) ? `<button type="button" onclick="openSavingsAccountLinkManager('${esc(account?.id || '')}')">Manage links</button>` : ''}</div>
-          <details class="fh-savings-subsection-disclosure" open><summary><span>Bucket balances &amp; management</span><span class="fh-savings-subsection-count">${group.buckets.length}</span></summary><div class="fh-savings-allocation-bucket-management">
+<details class="fh-savings-subsection-disclosure" open><summary><span>Bucket balances &amp; management</span><span class="fh-savings-subsection-count">${group.buckets.length}</span></summary><div class="fh-savings-allocation-bucket-management">
           ${bucketRows || '<span class="fh-savings-account-unlinked">No linked buckets</span>'}
           <div class="fh-savings-allocation-account-actions"><button type="button" onclick="openSinkingBucketModalForAccount('${esc(account?.id || '')}')">Add bucket</button>${account ? `<button type="button" onclick="unlinkSavingsAllocationAccount('${esc(account.id)}')">Unlink account</button>` : ''}</div>
         </div></div></details></div></details>`;
@@ -15319,6 +15371,7 @@ ${acc.name}`);
             <div class="fh-savings-allocation-metric"><span>Allocated</span><strong class="accounting-num">${money(group.earmarked)}</strong></div>
             <div class="fh-savings-allocation-metric"><span>Unallocated</span><strong class="accounting-num ${unallocated !== null && unallocated < 0 ? 'fh-savings-negative' : 'fh-savings-positive'}">${unallocated === null ? '—' : money(unallocated)}</strong></div>
           </div>
+          <div class="fh-savings-linked-account-compact"><i class="fa-solid fa-link" aria-hidden="true"></i><span>Linked account</span><strong>${esc(account?.name || 'Not linked')}</strong></div>
           ${bucketBreakdown}
         </section>`;
       });
@@ -15330,6 +15383,15 @@ ${acc.name}`);
         </div>
         <div class="fh-savings-allocation-grand-total"><strong>Total allocated this paycheque</strong><strong class="accounting-num">${money(total)}</strong></div>
         `;
+      host.querySelectorAll('details[data-savings-allocation-disclosure]').forEach(details => {
+        details.addEventListener('toggle', () => {
+          const key = details.dataset.savingsAllocationDisclosure;
+          if (!key) return;
+          if (!state.savingsAllocationExpanded || typeof state.savingsAllocationExpanded !== 'object') state.savingsAllocationExpanded = {};
+          state.savingsAllocationExpanded[key] = details.open;
+          saveData();
+        });
+      });
     }
 
     function renderZbbPlanner() {
@@ -32538,6 +32600,8 @@ body[data-finhub-theme] .fh-content-card-header {
     'bucket-migration':{title:'Sinking Funds opening-balance note',body:'Existing savings-goal balances were carried into the Sinking Funds buckets during setup. Any remaining cash in the linked savings account stays unallocated. Check the real account balance against the combined bucket balances before making further allocations.'},
     'bucket-balances':{title:'How bucket balances work',body:'Your real account balance is controlled by Accounts and the Transaction Log. Record deposits, transfers and spending there first. Then use Allocate or Release to update the virtual breakdown. Bucket actions do not create bank transactions or change account balances. Allocated bucket balances are excluded from Available to Spend when their linked accounts are selected.'},
     'allocation-reconciliation':{title:'About this reconciliation',body:'Each bank account is shown once. Sinking Funds combines all linked buckets, including the pooled Variable Bills bucket; Emergency Buffer and Tuition remain separate bank accounts, each with its own bucket ledger. Add, Move and Release adjust earmarked allocations only; they do not create bank transactions. Unallocated is the live bank balance less cash already earmarked in FinHub. Planned paycheque contributions are forecasts and are not added to the bank balance.'},
+    'debt-reserve-explainer':{title:'Debt Reserves',body:'Money set aside from paycheques for a future scheduled debt payment. It is counted once here, separately from the debt balance and payment record.'},
+    'bill-reserve-explainer':{title:'Bill Reserves',body:'Paycheque contributions reserved for upcoming fixed bills. These are planned reserves and do not represent a payment already made.'},
     'variable-bills-reserve':{title:'Variable Bills Reserve',body:'These are separate virtual reserves for upcoming variable bills. They share the selected savings account with your traditional sinking funds, but each bill has its own balance and payment history. The reserve is an earmark only; it does not create a bank transfer or payment transaction.'},
     'budget-structure':{title:'Budget integrity review',body:'This review validates budget structure and arithmetic. It does not confirm that planned income will be received or that budget allocations have been funded in a bank account.'},
     'funding-integrity':{title:'Budget actuals & funding integrity',body:'This review compares saved ledger links, scheduled bills, subcategory actuals, virtual sinking-fund allocations and selected cash balances. Unmatched subcategories are not guessed. Virtual bucket allocations and dedicated savings-account balances are not extra cash; they are deducted from Available to Spend. The separate manual reserve is for bills only and is not a verified bill payment. Review flagged items in the Calendar, Transaction Log, Accounts and Sinking Funds sections.'},
@@ -38564,12 +38628,11 @@ button[aria-describedby="acc-opening-balance-tooltip"]:focus-visible,
       const oldFunds = $('details[data-planner-section="sinking-funds-manager"]',tab);
       const layout=document.createElement('div'); layout.className='fh-savings-layout fh-savings-reference-layout';
       const alloc=document.createElement('section'); alloc.className='fh-planner-card fh-savings-allocation-card';
-      alloc.innerHTML='<div class="fh-savings-panel-heading fh-allocation-panel-heading"><div class="fh-allocation-heading-title"><h4>Allocation</h4><button type="button" data-fh-info="allocation-reconciliation" aria-label="About allocation reconciliation" aria-expanded="false" title="About allocation reconciliation" class="fh-info-trigger"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></div></div><div id="fh-savings-allocation-summary" class="fh-savings-allocation-summary"></div>';
+      alloc.innerHTML='<div class="fh-savings-panel-heading fh-allocation-panel-heading"><div class="fh-allocation-heading-title"><h4>Allocation</h4><button type="button" data-fh-info="allocation-reconciliation" aria-label="About allocation reconciliation" aria-expanded="false" title="About allocation reconciliation" class="fh-info-trigger"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></div><button type="button" class="fh-savings-manage-links-button fh-savings-add-button" style="color:var(--fh-primary,#7543d6)!important" onclick="openAllSavingsAccountLinks()"><i class="fa-solid fa-link" aria-hidden="true" style="color:var(--fh-primary,#7543d6)!important"></i><span style="color:var(--fh-primary,#7543d6)!important">Manage Links</span></button></div><div id="fh-savings-allocation-summary" class="fh-savings-allocation-summary"></div>';
       const funds=document.createElement('section'); funds.className='fh-planner-card fh-savings-funds-card';
-      funds.innerHTML=`<div class="fh-savings-panel-heading"><h4>Sinking Funds</h4><div class="fh-savings-header-total"><span>This Paycheque · Debt + Sinking</span><strong id="fh-savings-paycheque-total">—</strong></div><div class="fh-savings-panel-actions"><button type="button" data-fh-info="bucket-balances" aria-label="How bucket balances work" title="How bucket balances work" class="fh-info-trigger"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button><button type="button" class="fh-savings-add-button" onclick="openSinkingBucketModal()">Add Bucket</button></div></div><details class="fh-savings-subsection-disclosure" id="fh-debt-reserves-disclosure" open>
-  <summary><span>Debt Reserves</span><span class="fh-savings-subsection-total"><strong id="fh-debt-reserves-subtotal">—</strong><small>Scheduled debt funding</small></span></summary>
-  <div class="fh-savings-allocation-lines-visible">
-    <p class="text-[10px] text-gray-500 mb-2">Money set aside from paycheques for a future scheduled debt payment. Counted once here, separately from the debt balance and payment record.</p>
+      funds.innerHTML=`<div class="fh-savings-panel-heading"><h4>Sinking Funds</h4><div class="fh-savings-panel-actions"><button type="button" data-fh-info="bucket-balances" aria-label="How bucket balances work" title="How bucket balances work" class="fh-info-trigger"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button><button type="button" class="fh-savings-add-button" onclick="openSinkingBucketModal()">Add Bucket</button></div></div><details class="fh-savings-subsection-disclosure" id="fh-debt-reserves-disclosure" open>
+  <summary><span class="fh-savings-reserve-heading"><span>Debt Reserves</span><button type="button" data-fh-info="debt-reserve-explainer" aria-label="About Debt Reserves" title="About Debt Reserves" class="fh-info-trigger"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></span><span class="fh-savings-subsection-total"><strong id="fh-debt-reserves-subtotal">—</strong></span></summary>
+  <div class="fh-savings-allocation-lines-visible fh-savings-reserve-items">
     <div id="fh-debt-reserve-contributions-host" class="space-y-2"></div>
   </div>
 </details>
@@ -38578,9 +38641,8 @@ button[aria-describedby="acc-opening-balance-tooltip"]:focus-visible,
   <div class="fh-savings-allocation-lines-visible"><div id="fh-savings-contributions-host"></div></div>
 </details>
 <details class="fh-savings-subsection-disclosure" id="fh-fixed-bill-reserves-disclosure" open>
-  <summary><span>Bill Reserves</span><span class="fh-savings-subsection-total"><strong id="fh-fixed-bill-reserves-subtotal">—</strong><small>Fixed bill funding</small></span></summary>
-  <div class="fh-savings-allocation-lines-visible">
-    <p class="text-[10px] text-gray-500 mb-2">Paycheque contributions reserved for upcoming fixed bills.</p>
+  <summary><span class="fh-savings-reserve-heading"><span>Bill Reserves</span><button type="button" data-fh-info="bill-reserve-explainer" aria-label="About Bill Reserves" title="About Bill Reserves" class="fh-info-trigger"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></span><span class="fh-savings-subsection-total"><strong id="fh-fixed-bill-reserves-subtotal">—</strong></span></summary>
+  <div class="fh-savings-allocation-lines-visible fh-savings-reserve-items">
     <div id="fh-bill-reserve-contributions-host" class="space-y-2"></div>
 
   </div>
@@ -43241,6 +43303,452 @@ body[data-finhub-theme] :is(#tx-refund-table-wrap, #tab-ledger .overflow-x-auto,
 }
 </style>
 
+
+
+
+
+
+
+
+
+
+
+<style id="finhub-dashboard-vertical-autofit-and-upcoming-row">
+#tab-dashboard .fh-monthly-performance-grid{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  align-items:start!important;gap:1rem!important;width:100%!important;min-width:0!important;
+}
+#tab-dashboard .fh-monthly-performance-grid>.fh-dashboard-column{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  gap:1rem!important;min-width:0!important;width:100%!important;
+}
+#tab-dashboard .fh-dashboard-column>[data-dashboard-block]{
+  display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  margin:0!important;align-self:stretch!important;
+}
+#tab-dashboard .fh-dashboard-column .fh-dashboard-drag-handle{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  width:1rem!important;height:1.35rem!important;flex:0 0 1rem!important;margin-right:.2rem!important;
+  cursor:grab!important;touch-action:none!important;user-select:none!important;opacity:.7!important;
+}
+#tab-dashboard .fh-dashboard-column [data-dashboard-block].dragging{opacity:.35!important}
+#tab-dashboard .fh-dashboard-column .fh-dashboard-drag-placeholder{box-sizing:border-box;min-width:0}
+#tab-dashboard .fh-dashboard-column [data-dashboard-block].drop-target{outline:2px solid var(--fh-primary,#7543d6)!important;outline-offset:2px!important}
+#tab-dashboard .fh-dashboard-upcoming-item{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:.4rem!important}
+#tab-dashboard .fh-dashboard-upcoming-title{flex:1 1 auto!important;min-width:0!important}
+#tab-dashboard .fh-dashboard-upcoming-title .truncate{max-width:100%}
+#tab-dashboard .fh-dashboard-upcoming-actions{display:flex!important;flex:0 0 auto!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-end!important;gap:.35rem!important;white-space:nowrap!important}
+#tab-dashboard .fh-dashboard-upcoming-actions .fh-dashboard-upcoming-amount{flex:0 0 auto!important;white-space:nowrap!important}
+#tab-dashboard .fh-dashboard-upcoming-actions button{flex:0 0 auto!important;white-space:nowrap!important;padding:.35rem .5rem!important;font-size:.65rem!important}
+@media(max-width:1100px){
+ #tab-dashboard .fh-monthly-performance-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:.8rem!important}
+}
+@media(max-width:640px){
+ #tab-dashboard .fh-monthly-performance-grid{grid-template-columns:minmax(0,1fr)!important;gap:.75rem!important}
+ #tab-dashboard .fh-monthly-performance-grid>.fh-dashboard-column{gap:.75rem!important}
+ #tab-dashboard .fh-dashboard-upcoming-item{flex-wrap:wrap!important}
+ #tab-dashboard .fh-dashboard-upcoming-actions{margin-left:auto}
+}
+</style>
+
+
+<style id="finhub-savings-allocation-layout-refinement">
+/* Allocation header: keep account-link management close to the panel title. */
+#tab-biweekly .fh-allocation-panel-heading{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:.55rem!important;flex-wrap:wrap!important;
+}
+#tab-biweekly .fh-allocation-panel-heading .fh-allocation-heading-title{
+  display:flex!important;align-items:center!important;gap:.5rem!important;min-width:0!important;
+}
+#tab-biweekly .fh-savings-manage-links-button{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:.4rem!important;
+  min-height:2rem!important;padding:.38rem .65rem!important;border-radius:.65rem!important;
+  border:1px solid var(--fh-theme-primary,var(--fh-primary,#7543d6))!important;
+  background:var(--fh-surface,var(--fh-ui-card,#fff))!important;
+  color:var(--fh-primary,var(--fh-theme-primary,#7543d6))!important;font-size:.7rem!important;font-weight:700!important;line-height:1!important;
+  white-space:nowrap!important;cursor:pointer!important;
+}
+#tab-biweekly .fh-savings-manage-links-button:hover{background:var(--fh-surface-hover,rgba(124,94,180,.08))!important;filter:none!important}
+#tab-biweekly .fh-savings-manage-links-button:focus-visible{outline:2px solid var(--fh-primary,#7543d6)!important;outline-offset:2px!important}
+
+/* Compact bank-link metadata; no longer a full-width action block in the disclosure. */
+#tab-biweekly .fh-savings-linked-account-compact{
+  display:flex!important;align-items:center!important;gap:.35rem!important;flex-wrap:wrap!important;
+  margin:.2rem 0 .35rem!important;padding:.15rem .1rem!important;
+  color:var(--fh-planner-muted,var(--fh-ui-muted,#756b86))!important;font-size:.65rem!important;line-height:1.2!important;
+}
+#tab-biweekly .fh-savings-linked-account-compact i{color:var(--fh-primary,var(--fh-theme-primary,#7543d6))!important;font-size:.65rem!important}
+#tab-biweekly .fh-savings-linked-account-compact strong{font-weight:650!important;color:var(--fh-planner-text,var(--fh-ui-ink,#29213c))!important}
+
+/* Let the three reserve groups read as one section, using whitespace instead of
+   several nested outlines and divider rules. */
+#tab-biweekly .fh-savings-allocation-card .fh-savings-subsection-disclosure{
+  border:0!important;border-radius:0!important;border-top:1px solid var(--fh-planner-border,var(--fh-ui-border,rgba(148,163,184,.2)))!important;
+  margin:.25rem 0!important;overflow:visible!important;background:transparent!important;
+}
+#tab-biweekly .fh-savings-allocation-card .fh-savings-subsection-disclosure:first-child{border-top:0!important}
+#tab-biweekly .fh-savings-allocation-card .fh-savings-subsection-disclosure>summary{
+  padding:.55rem .25rem!important;min-height:2.25rem!important;
+}
+#tab-biweekly .fh-savings-allocation-card .fh-savings-allocation-lines-visible{
+  margin:0!important;padding:.2rem .25rem .35rem!important;border:0!important;
+}
+#tab-biweekly .fh-savings-allocation-card .fh-savings-allocation-lines-visible>p{
+  margin:.1rem 0 .35rem!important;padding:0!important;line-height:1.35!important;
+}
+#tab-biweekly .fh-savings-allocation-card .fh-savings-allocation-plan-line{
+  padding:.5rem .15rem!important;border-bottom:1px solid color-mix(in srgb,var(--fh-planner-border,var(--fh-ui-border,#d8d0e7)) 55%,transparent)!important;
+}
+#tab-biweekly .fh-savings-allocation-card .fh-savings-allocation-plan-line:last-child{border-bottom:0!important}
+#tab-biweekly .fh-savings-allocation-card .fh-savings-allocation-breakdown-body{
+  margin-top:.45rem!important;padding:.55rem .65rem!important;border:1px solid var(--fh-planner-border,var(--fh-ui-border))!important;
+  border-radius:.7rem!important;
+}
+#tab-biweekly .fh-savings-allocation-card .fh-savings-subsection-disclosure .fh-savings-subsection-disclosure{
+  border:0!important;
+}
+#tab-biweekly .fh-savings-allocation-card .fh-savings-allocation-linked-account{display:none!important}
+
+/* Use FinHub's modal action roles in the consolidated link manager. */
+#fh-savings-account-link-manager .fh-zbb-modal-cancel-button{
+  min-height:2.25rem!important;padding:.5rem .9rem!important;border-radius:.65rem!important;
+  border:1px solid var(--fh-ui-border,var(--fh-border,#d8d0e7))!important;
+  background:var(--fh-ui-raised,var(--fh-surface,#eee8f7))!important;
+  color:var(--fh-ui-ink,var(--fh-ink,#29213c))!important;font-size:.78rem!important;font-weight:650!important;
+}
+#fh-savings-account-link-manager .fh-zbb-modal-save-button{
+  min-height:2.25rem!important;padding:.5rem .9rem!important;border-radius:.65rem!important;
+  border:1px solid var(--fh-theme-primary,var(--fh-primary,#7543d6))!important;
+  background:var(--fh-theme-primary,var(--fh-primary,#7543d6))!important;
+  color:#fff!important;font-size:.78rem!important;font-weight:700!important;
+}
+#fh-savings-account-link-manager .fh-zbb-modal-cancel-button:hover,
+#fh-savings-account-link-manager .fh-zbb-modal-save-button:hover{filter:brightness(1.04)}
+#fh-savings-account-link-manager .fh-zbb-modal-cancel-button:focus-visible,
+#fh-savings-account-link-manager .fh-zbb-modal-save-button:focus-visible{outline:2px solid var(--fh-primary,#7543d6)!important;outline-offset:2px!important}
+@media(max-width:520px){
+ #tab-biweekly .fh-savings-manage-links-button{padding:.35rem .5rem!important;font-size:.65rem!important}
+ #tab-biweekly .fh-savings-linked-account-compact{font-size:.62rem!important}
+}
+</style>
+
+
+<style id="finhub-savings-allocation-v2-polish">
+#tab-biweekly .fh-savings-reserve-heading{display:inline-flex!important;align-items:center!important;gap:.35rem!important;min-width:0!important}
+#tab-biweekly .fh-savings-reserve-heading .fh-info-trigger{width:1.1rem!important;height:1.1rem!important;flex:0 0 1.1rem!important;font-size:.75rem!important}
+#tab-biweekly .fh-savings-subsection-disclosure>summary{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:.65rem!important}
+#tab-biweekly .fh-savings-subsection-total{display:flex!important;align-items:center!important;gap:.4rem!important;flex-wrap:wrap!important}
+#tab-biweekly .fh-savings-subsection-total small{display:none!important}
+#tab-biweekly .fh-savings-reserve-items{
+  border:1px solid var(--fh-planner-border,var(--fh-ui-border,#d8d0e7))!important;
+  border-radius:.8rem!important;overflow:hidden!important;padding:.25rem .7rem!important;
+  background:var(--fh-planner-card,var(--fh-ui-card,transparent))!important;
+}
+#tab-biweekly #fh-debt-reserve-contributions-host,
+#tab-biweekly #fh-bill-reserve-contributions-host{display:flex!important;flex-direction:column!important;gap:0!important}
+#tab-biweekly #fh-debt-reserve-contributions-host>.fh-savings-allocation-plan-line,
+#tab-biweekly #fh-bill-reserve-contributions-host>.fh-savings-allocation-plan-line{
+  border:0!important;border-bottom:1px solid var(--fh-planner-border,var(--fh-ui-border,#d8d0e7))!important;
+  border-radius:0!important;margin:0!important;padding:.65rem .2rem!important;background:transparent!important;
+}
+#tab-biweekly #fh-debt-reserve-contributions-host>.fh-savings-allocation-plan-line:last-child,
+#tab-biweekly #fh-bill-reserve-contributions-host>.fh-savings-allocation-plan-line:last-child{border-bottom:0!important}
+#tab-biweekly #fh-debt-reserve-contributions-host>.fh-savings-allocation-plan-line:first-child,
+#tab-biweekly #fh-bill-reserve-contributions-host>.fh-savings-allocation-plan-line:first-child{border-top:0!important}
+#tab-biweekly .fh-savings-allocation-card .fh-savings-allocation-breakdown{margin-bottom:.35rem!important}
+#tab-biweekly .fh-savings-allocation-card .fh-savings-allocation-breakdown>summary{cursor:pointer!important}
+</style>
+
+
+<style id="finhub-savings-allocation-v3-final-polish">
+#tab-biweekly .fh-savings-manage-links-button{
+  background:var(--fh-planner-card,var(--fh-ui-card,#fff))!important;
+  color:var(--fh-primary,var(--fh-theme-primary,#7543d6))!important;
+  border:1px solid var(--fh-primary,var(--fh-theme-primary,#7543d6))!important;
+}
+#tab-biweekly .fh-savings-manage-links-button i,
+#tab-biweekly .fh-savings-manage-links-button span{
+  color:var(--fh-primary,var(--fh-theme-primary,#7543d6))!important;
+}
+
+/* The allocation total is already represented in the planner summary. Remove
+   the redundant badge from the Sinking Funds heading to reclaim space. */
+#tab-biweekly #fh-savings-funds-card .fh-savings-header-total{display:none!important}
+
+/* Remove the nested square card treatment around individual reserve entries.
+   Keep one rounded outer container and use subtle row separators only. */
+#tab-biweekly #fh-debt-reserve-contributions-host,
+#tab-biweekly #fh-bill-reserve-contributions-host{
+  display:block!important;overflow:hidden!important;border:0!important;
+  border-radius:.8rem!important;background:transparent!important;padding:0!important;
+}
+#tab-biweekly #fh-debt-reserve-contributions-host>.fh-savings-allocation-plan-line,
+#tab-biweekly #fh-bill-reserve-contributions-host>.fh-savings-allocation-plan-line{
+  display:flex!important;flex-direction:column!important;gap:.25rem!important;
+  margin:0!important;padding:.65rem .8rem!important;
+  border:0!important;border-bottom:1px solid var(--fh-planner-border,var(--fh-ui-border,#d8d0e7))!important;
+  border-radius:0!important;outline:0!important;box-shadow:none!important;
+  background:transparent!important;
+}
+#tab-biweekly #fh-debt-reserve-contributions-host>.fh-savings-allocation-plan-line:last-child,
+#tab-biweekly #fh-bill-reserve-contributions-host>.fh-savings-allocation-plan-line:last-child{border-bottom:0!important}
+#tab-biweekly #fh-debt-reserve-contributions-host>.fh-savings-allocation-plan-line .fh-savings-allocation-bucket-main,
+#tab-biweekly #fh-bill-reserve-contributions-host>.fh-savings-allocation-plan-line .fh-savings-allocation-bucket-main{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;gap:.5rem!important;
+}
+#tab-biweekly #fh-debt-reserve-contributions-host>.fh-savings-allocation-plan-line .fh-savings-allocation-plan-actions,
+#tab-biweekly #fh-bill-reserve-contributions-host>.fh-savings-allocation-plan-line .fh-savings-allocation-plan-actions{
+  margin-top:.15rem!important;border:0!important;padding:0!important;background:transparent!important;
+}
+</style>
+
+
+<style id="finhub-savings-allocation-v4-selector-correction">
+/* Correct target: the badge is a direct .fh-savings-header-total element
+   inside the generated Sinking Funds card, not an element with the old ID. */
+#tab-biweekly .fh-savings-funds-card .fh-savings-header-total{
+  display:none!important;
+}
+
+/* The reserve contribution renderer reuses legacy allocation-row classes.
+   Neutralize their old border/background/outline rules specifically inside the
+   Debt and Bill Reserve hosts, while retaining the enclosing rounded group. */
+#tab-biweekly #fh-debt-reserves-disclosure .fh-savings-allocation-lines-visible,
+#tab-biweekly #fh-fixed-bill-reserves-disclosure .fh-savings-allocation-lines-visible{
+  border:0!important;
+  border-top:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  border-radius:0 0 .8rem .8rem!important;
+  padding:.2rem .65rem .55rem!important;
+  margin:0!important;
+  background:transparent!important;
+}
+#tab-biweekly #fh-debt-reserves-disclosure #fh-debt-reserve-contributions-host,
+#tab-biweekly #fh-fixed-bill-reserves-disclosure #fh-bill-reserve-contributions-host{
+  display:block!important;
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  border-radius:0 0 .8rem .8rem!important;
+  overflow:hidden!important;
+  margin:0!important;
+  padding:0!important;
+  background:transparent!important;
+}
+#tab-biweekly #fh-debt-reserves-disclosure .fh-savings-allocation-plan-line,
+#tab-biweekly #fh-fixed-bill-reserves-disclosure .fh-savings-allocation-plan-line{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:.6rem!important;
+  width:100%!important;
+  box-sizing:border-box!important;
+  margin:0!important;
+  padding:.65rem .2rem!important;
+  border:0!important;
+  border-bottom:1px solid var(--fh-planner-border,var(--fh-ui-border,#d8d0e7))!important;
+  border-radius:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  background:transparent!important;
+}
+#tab-biweekly #fh-debt-reserves-disclosure .fh-savings-allocation-plan-line:last-child,
+#tab-biweekly #fh-fixed-bill-reserves-disclosure .fh-savings-allocation-plan-line:last-child{
+  border-bottom:0!important;
+}
+#tab-biweekly #fh-debt-reserves-disclosure .fh-savings-allocation-plan-line:before,
+#tab-biweekly #fh-debt-reserves-disclosure .fh-savings-allocation-plan-line:after,
+#tab-biweekly #fh-fixed-bill-reserves-disclosure .fh-savings-allocation-plan-line:before,
+#tab-biweekly #fh-fixed-bill-reserves-disclosure .fh-savings-allocation-plan-line:after{
+  content:none!important;display:none!important;
+}
+#tab-biweekly #fh-debt-reserves-disclosure .fh-savings-allocation-plan-line .fh-savings-allocation-bucket-main,
+#tab-biweekly #fh-fixed-bill-reserves-disclosure .fh-savings-allocation-plan-line .fh-savings-allocation-bucket-main{
+  flex:1 1 auto!important;min-width:0!important;
+}
+#tab-biweekly #fh-debt-reserves-disclosure .fh-savings-allocation-plan-line .fh-savings-allocation-plan-actions,
+#tab-biweekly #fh-fixed-bill-reserves-disclosure .fh-savings-allocation-plan-line .fh-savings-allocation-plan-actions{
+  flex:0 0 auto!important;margin:0!important;padding:0!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+}
+</style>
+
+
+<style id="finhub-savings-allocation-v5-exact-button-match">
+#tab-biweekly .fh-savings-manage-links-button{
+  appearance:none!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:.4rem!important;
+  min-height:unset!important;
+  min-width:unset!important;
+  padding:5px 9px!important;
+  border-radius:8px!important;
+  font-size:11px!important;
+  font-weight:750!important;
+  line-height:normal!important;
+  white-space:nowrap!important;
+  cursor:pointer!important;
+}
+#tab-biweekly .fh-savings-manage-links-button,
+#tab-biweekly .fh-savings-manage-links-button i,
+#tab-biweekly .fh-savings-manage-links-button span{
+  color:inherit!important;
+}
+</style>
+
+
+<style id="finhub-debt-reserve-rounded-row-v6">
+/* Preserve the rounded silhouette at every nested layer of the reserve group. */
+#tab-biweekly #fh-debt-reserves-disclosure .fh-savings-reserve-items,
+#tab-biweekly #fh-fixed-bill-reserves-disclosure .fh-savings-reserve-items{
+  box-sizing:border-box!important;
+  overflow:hidden!important;
+  border:1px solid var(--fh-planner-border,var(--fh-ui-border,#d8d0e7))!important;
+  border-radius:0 0 .85rem .85rem!important;
+  padding:.35rem .55rem .55rem!important;
+  clip-path:inset(0 round 0 0 .85rem .85rem)!important;
+}
+#tab-biweekly #fh-debt-reserve-contributions-host,
+#tab-biweekly #fh-bill-reserve-contributions-host{
+  box-sizing:border-box!important;
+  overflow:hidden!important;
+  border:0!important;
+  border-radius:0 0 .7rem .7rem!important;
+  padding:0!important;
+  margin:0!important;
+}
+#tab-biweekly #fh-debt-reserve-contributions-host>.fh-savings-allocation-plan-line,
+#tab-biweekly #fh-bill-reserve-contributions-host>.fh-savings-allocation-plan-line{
+  box-sizing:border-box!important;
+  width:100%!important;
+  border:1px solid var(--fh-planner-border,var(--fh-ui-border,#d8d0e7))!important;
+  border-radius:.7rem!important;
+  margin:0!important;
+  padding:.65rem .7rem!important;
+  overflow:hidden!important;
+  background:var(--fh-planner-card,var(--fh-ui-card,transparent))!important;
+}
+#tab-biweekly #fh-debt-reserve-contributions-host>.fh-savings-allocation-plan-line:last-child,
+#tab-biweekly #fh-bill-reserve-contributions-host>.fh-savings-allocation-plan-line:last-child{
+  border-bottom:1px solid var(--fh-planner-border,var(--fh-ui-border,#d8d0e7))!important;
+}
+</style>
+
+
+<style id="finhub-savings-manage-links-and-reserve-row-v7">
+/* Match Manage Links to the Add Bucket button's active theme treatment,
+   including the visible label and icon (some global button rules override inheritance). */
+body[data-finhub-theme] #tab-biweekly .fh-savings-manage-links-button,
+body[data-finhub-theme] #tab-biweekly .fh-savings-manage-links-button span,
+body[data-finhub-theme] #tab-biweekly .fh-savings-manage-links-button i{
+  color:var(--fh-planner-teal,var(--fh-primary,var(--fh-theme-primary,#7543d6)))!important;
+}
+body[data-finhub-theme] #tab-biweekly .fh-savings-manage-links-button{
+  background:color-mix(in srgb,var(--fh-planner-teal,var(--fh-primary,#7543d6)) 14%,var(--fh-planner-panel,var(--fh-card,#fff)))!important;
+  border:1px solid color-mix(in srgb,var(--fh-planner-teal,var(--fh-primary,#7543d6)) 55%,var(--fh-planner-border,var(--fh-border,#d8d0e7)))!important;
+}
+
+/* Match reserve entries to the standalone rounded contribution cards (e.g. Kids).
+   Remove the squared inset frame and give each row its own rounded outline. */
+#tab-biweekly #fh-debt-reserves-disclosure .fh-savings-reserve-items,
+#tab-biweekly #fh-fixed-bill-reserves-disclosure .fh-savings-reserve-items{
+  border:0!important;
+  border-radius:0 0 .9rem .9rem!important;
+  padding:.45rem .55rem .55rem!important;
+  background:transparent!important;
+  overflow:hidden!important;
+  clip-path:none!important;
+}
+#tab-biweekly #fh-debt-reserve-contributions-host,
+#tab-biweekly #fh-bill-reserve-contributions-host{
+  display:flex!important;
+  flex-direction:column!important;
+  gap:.45rem!important;
+  overflow:visible!important;
+  border:0!important;
+  border-radius:0!important;
+  padding:0!important;
+}
+#tab-biweekly #fh-debt-reserve-contributions-host>.fh-savings-allocation-plan-line,
+#tab-biweekly #fh-bill-reserve-contributions-host>.fh-savings-allocation-plan-line{
+  display:flex!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  border:1px solid var(--fh-planner-border,var(--fh-ui-border,#d8d0e7))!important;
+  border-radius:1rem!important;
+  margin:0!important;
+  padding:.8rem .9rem!important;
+  background:var(--fh-planner-card,var(--fh-ui-card,#fff))!important;
+  overflow:hidden!important;
+}
+#tab-biweekly #fh-debt-reserve-contributions-host>.fh-savings-allocation-plan-line:last-child,
+#tab-biweekly #fh-bill-reserve-contributions-host>.fh-savings-allocation-plan-line:last-child{
+  border-bottom:1px solid var(--fh-planner-border,var(--fh-ui-border,#d8d0e7))!important;
+}
+</style>
+
+
+<style id="finhub-savings-reserve-row-and-manage-link-v8">
+/* The label/icon get inline theme-primary colour in the generated markup.
+   Repeat here with high specificity for browsers/themes applying button text rules. */
+html body[data-finhub-theme] #tab-biweekly .fh-savings-manage-links-button,
+html body[data-finhub-theme] #tab-biweekly .fh-savings-manage-links-button span,
+html body[data-finhub-theme] #tab-biweekly .fh-savings-manage-links-button i{
+  color:var(--fh-primary,var(--fh-theme-primary,#7543d6))!important;
+  -webkit-text-fill-color:var(--fh-primary,var(--fh-theme-primary,#7543d6))!important;
+}
+
+/* Use the same card silhouette as the regular contribution rows (e.g. Kids).
+   The old top border on the disclosure content created the visible square frame. */
+html body[data-finhub-theme] #tab-biweekly details#fh-debt-reserves-disclosure > .fh-savings-allocation-lines-visible,
+html body[data-finhub-theme] #tab-biweekly details#fh-fixed-bill-reserves-disclosure > .fh-savings-allocation-lines-visible{
+  border:0!important;
+  border-top:0!important;
+  border-radius:0 0 14px 14px!important;
+  box-shadow:none!important;
+  background:transparent!important;
+  padding:8px 10px 10px!important;
+  margin:0!important;
+  overflow:hidden!important;
+}
+html body[data-finhub-theme] #tab-biweekly details#fh-debt-reserves-disclosure > .fh-savings-allocation-lines-visible > #fh-debt-reserve-contributions-host,
+html body[data-finhub-theme] #tab-biweekly details#fh-fixed-bill-reserves-disclosure > .fh-savings-allocation-lines-visible > #fh-bill-reserve-contributions-host{
+  display:flex!important;
+  flex-direction:column!important;
+  gap:8px!important;
+  border:0!important;
+  border-radius:0!important;
+  padding:0!important;
+  margin:0!important;
+  background:transparent!important;
+  overflow:visible!important;
+}
+html body[data-finhub-theme] #tab-biweekly details#fh-debt-reserves-disclosure > .fh-savings-allocation-lines-visible > #fh-debt-reserve-contributions-host > .fh-savings-allocation-plan-line,
+html body[data-finhub-theme] #tab-biweekly details#fh-fixed-bill-reserves-disclosure > .fh-savings-allocation-lines-visible > #fh-bill-reserve-contributions-host > .fh-savings-allocation-plan-line{
+  display:flex!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  border:1px solid var(--fh-planner-border,var(--fh-ui-border,#d8d0e7))!important;
+  border-radius:14px!important;
+  outline:0!important;
+  box-shadow:none!important;
+  margin:0!important;
+  padding:10px 12px!important;
+  background:var(--fh-planner-card,var(--fh-ui-card,#fff))!important;
+  overflow:hidden!important;
+}
+html body[data-finhub-theme] #tab-biweekly details#fh-debt-reserves-disclosure > .fh-savings-allocation-lines-visible > #fh-debt-reserve-contributions-host > .fh-savings-allocation-plan-line:last-child,
+html body[data-finhub-theme] #tab-biweekly details#fh-fixed-bill-reserves-disclosure > .fh-savings-allocation-lines-visible > #fh-bill-reserve-contributions-host > .fh-savings-allocation-plan-line:last-child{
+  border-bottom:1px solid var(--fh-planner-border,var(--fh-ui-border,#d8d0e7))!important;
+}
+</style>
+
 </body>
 
 <style id="finhub-v241-unified-bills-funding-layout">
@@ -46783,13 +47291,13 @@ html.dark #transaction-modal #tx-type-cards > button.tx-kind-card[data-tx-kind="
 
 
 /* Daily Spending dashboard chart */
-#tab-dashboard .fh-daily-spending-row{display:grid;grid-template-columns:2.4rem minmax(0,1fr) 5.8rem;align-items:center;gap:.6rem;min-height:1.15rem}
+#tab-dashboard .fh-daily-spending-row{display:grid;grid-template-columns:2.8rem minmax(0,1fr) 5.8rem;align-items:center;gap:.6rem;min-height:1.15rem}
 #tab-dashboard .fh-daily-spending-day{font-size:.68rem;font-variant-numeric:tabular-nums;color:var(--fh-muted,var(--text-secondary,#756b86));text-align:right}
 #tab-dashboard .fh-daily-spending-track{height:.55rem;overflow:hidden;border-radius:999px;background:var(--fh-raised,var(--surface-secondary,#eee8f7))}
 #tab-dashboard .fh-daily-spending-fill{height:100%;min-width:0;border-radius:999px;background:var(--fh-primary,#7543d6);transition:width .2s ease}
 #tab-dashboard .fh-daily-spending-value{font-size:.68rem;font-weight:650;font-variant-numeric:tabular-nums;text-align:right;color:var(--fh-ink,var(--text-primary,#29213c));white-space:nowrap}
 #tab-dashboard .fh-daily-spending-value.is-refund{color:var(--fh-status-income,var(--status-income,#168a69))}
-@media(max-width:520px){#tab-dashboard .fh-daily-spending-row{grid-template-columns:2rem minmax(0,1fr) 5rem;gap:.4rem}#tab-dashboard .fh-daily-spending-value,#tab-dashboard .fh-daily-spending-day{font-size:.62rem}}
+@media(max-width:520px){#tab-dashboard .fh-daily-spending-row{grid-template-columns:2.5rem minmax(0,1fr) 5rem;gap:.4rem}#tab-dashboard .fh-daily-spending-value,#tab-dashboard .fh-daily-spending-day{font-size:.62rem}}
 
 
 
