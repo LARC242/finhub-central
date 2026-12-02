@@ -5679,10 +5679,19 @@ body[data-finhub-theme] .fh-btn-cancel:disabled {
 <button class="fh-action-button fh-action-button-primary" onclick="openAccountModal()" type="button"><i aria-hidden="true" class="fa-solid fa-plus"></i> Add Account</button>
 </div>
 </div>
-<section class="fh-available-spend-card" id="available-to-spend-card">
+<section class="dashboard-block fh-available-spend-card" data-dashboard-block="available-to-spend" id="available-to-spend-card">
+<div class="dashboard-block-header fh-dashboard-disclosure-header">
+<button aria-controls="available-to-spend-content" aria-expanded="true" class="dashboard-block-header-trigger fh-dashboard-disclosure-trigger" onclick="toggleAvailableToSpendCard()" type="button">
+<span class="fh-dashboard-disclosure-copy">
+<span class="fh-dashboard-disclosure-title"><i aria-hidden="true" class="fa-solid fa-wallet fh-status-income"></i><span>Available to Spend</span></span>
+<span class="fh-dashboard-disclosure-description">Selected accounts and cash before earmarks.</span>
+</span>
+<i aria-hidden="true" class="fa-solid fa-chevron-down fh-dashboard-disclosure-chevron" id="available-to-spend-chevron"></i>
+</button>
+</div>
+<div class="fh-dashboard-disclosure-content" id="available-to-spend-content">
 <div class="fh-available-spend-primary">
 <div class="min-w-0">
-<div class="text-xs font-semibold uppercase tracking-wider text-gray-500">Available to Spend</div>
 <div class="text-2xl font-bold fh-status-income dark:fh-status-income mt-1 accounting-num blur-target" id="available-to-spend-value">$0.00</div>
 <div class="text-[11px] text-gray-400 mt-1"><span id="available-to-spend-account-count">0 accounts selected</span></div>
 </div>
@@ -5691,6 +5700,7 @@ body[data-finhub-theme] .fh-btn-cancel:disabled {
 <div class="fh-available-spend-unallocated">
 <span class="text-xs text-gray-500">Selected account cash before earmarks</span>
 <strong class="text-sm font-bold accounting-num fh-status-income dark:fh-status-income" id="available-to-spend-unallocated">$0.00</strong>
+</div>
 </div>
 </section>
 <div class="monthly-performance-heading-row flex flex-wrap items-center justify-between gap-3 pt-1">
@@ -9744,6 +9754,20 @@ Bonus" rows="4"></textarea></div>
       switchTab('calendar');
       editCalendarItem(item.id);
     }
+    function toggleAvailableToSpendCard() {
+      const content=document.getElementById('available-to-spend-content');
+      const trigger=document.querySelector('#available-to-spend-card .fh-dashboard-disclosure-trigger');
+      const chevron=document.getElementById('available-to-spend-chevron');
+      if(!content||!trigger)return;
+      const willOpen=content.classList.contains('hidden');
+      content.classList.toggle('hidden',!willOpen);
+      trigger.setAttribute('aria-expanded',String(willOpen));
+      if(chevron)chevron.style.transform=willOpen?'rotate(0deg)':'rotate(-90deg)';
+      state.collapsibles=state.collapsibles||{};
+      state.collapsibles['dashboard-available-to-spend']=!willOpen;
+      saveData();
+    }
+
     function getMonthlyPerformanceGrid() {
       return document.querySelector('#tab-dashboard .fh-monthly-performance-grid');
     }
@@ -9769,14 +9793,14 @@ Bonus" rows="4"></textarea></div>
           seen.add(id);return true;
         }));
         while(columns.length<3)columns.push([]);
-        preferred.forEach(id=>{if(!seen.has(id)){columns[1].push(id);seen.add(id);}});
+        preferred.forEach(id=>{if(!seen.has(id)){(id==='available-to-spend'?columns[0]:columns[1]).push(id);seen.add(id);}});
         return {columns};
       }
       // Migrate older versions, which remembered a single order but hard-coded
       // column membership. Preserve that order within the former default columns.
       const oldOrder=Array.isArray(state.dashboardOrder)?state.dashboardOrder:[];
       const ordered=[...oldOrder.filter(id=>preferred.includes(id)),...preferred.filter(id=>!oldOrder.includes(id))];
-      const defaults={0:['upcoming','budget-performance'],1:['spending','debt-savings'],2:['daily-spending','cashflow-trend']};
+      const defaults={0:['upcoming','available-to-spend','budget-performance'],1:['spending','debt-savings'],2:['daily-spending','cashflow-trend']};
       const columns=[[],[],[]];
       ordered.forEach(id=>{
         const col=Object.keys(defaults).find(key=>defaults[key].includes(id));
@@ -9792,12 +9816,22 @@ Bonus" rows="4"></textarea></div>
     }
 
     function applyDashboardOrder() {
+      const availableContent=document.getElementById('available-to-spend-content');
+      const availableTrigger=document.querySelector('#available-to-spend-card .fh-dashboard-disclosure-trigger');
+      const availableChevron=document.getElementById('available-to-spend-chevron');
+      const availableOpen=state.collapsibles?.['dashboard-available-to-spend']!==false;
+      if(availableContent)availableContent.classList.toggle('hidden',!availableOpen);
+      if(availableTrigger)availableTrigger.setAttribute('aria-expanded',String(availableOpen));
+      if(availableChevron)availableChevron.style.transform=availableOpen?'rotate(0deg)':'rotate(-90deg)';
+
       const section=document.getElementById('tab-dashboard');
       const grid=getMonthlyPerformanceGrid();
       if(!section||!grid) return;
       section.querySelectorAll('.dashboard-group-heading,.dashboard-order-controls').forEach(el=>el.remove());
+      const availableSpendCard=document.getElementById('available-to-spend-card');
+      if(availableSpendCard&&!grid.contains(availableSpendCard)) grid.appendChild(availableSpendCard);
 
-      const preferred=['upcoming','spending','daily-spending','budget-performance','debt-savings','cashflow-trend'];
+      const preferred=['upcoming','available-to-spend','spending','daily-spending','budget-performance','debt-savings','cashflow-trend'];
       const cards=[...grid.querySelectorAll('[data-dashboard-block]')].filter(b=>preferred.includes(b.dataset.dashboardBlock));
       const layout=normalizeDashboardLayout(preferred);
       let columns=[...grid.querySelectorAll(':scope > .fh-dashboard-column')];
@@ -11007,15 +11041,15 @@ Bonus" rows="4"></textarea></div>
         const wrap = document.createElement('div');
         wrap.className = 'fh-spending-transaction-table overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800';
         const table = document.createElement('table');
-        table.className = 'w-full text-[11px]';
-        table.innerHTML = '<thead><tr><th scope="col">Vendor</th><th scope="col" class="text-right">Amount</th><th scope="col" class="text-right"> </th></tr></thead>';
+        table.className = 'w-full text-[11px] fh-spending-detail-table';
+        table.innerHTML = '<thead><tr><th scope="col" class="fh-spending-date-heading">Date</th><th scope="col">Vendor</th><th scope="col" class="text-right">Amount</th><th scope="col" aria-label="Actions"></th></tr></thead>';
         const tbody = document.createElement('tbody');
         matches.forEach(component => {
           const t = component.transaction || {};
           const row = document.createElement('tr');
           const date = document.createElement('td');
           date.className = 'whitespace-nowrap';
-          date.textContent = formatDateMDY(t.date);
+          date.textContent = (() => { const raw=String(t.date || ''); const match=raw.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/); if(match)return `${match[2]}/${match[3]}`; const parsed=new Date(raw); return Number.isNaN(parsed.getTime())?'—':`${String(parsed.getMonth()+1).padStart(2,'0')}/${String(parsed.getDate()).padStart(2,'0')}`; })();
           const vendor = document.createElement('td');
           vendor.className = 'min-w-0';
           const vendorName = document.createElement('div');
@@ -43902,6 +43936,46 @@ html body[data-finhub-theme] #tab-biweekly details#fh-fixed-bill-reserves-disclo
   padding-left:.75rem!important;
   padding-right:.75rem!important;
 }
+</style>
+
+
+<style id="finhub-spending-detail-table-theme-fix-v2">
+/* Spending detail table: use the active FinHub theme surface roles in light and dark mode. */
+.fh-spending-transaction-table{width:100%;max-width:100%;overflow-x:auto;box-sizing:border-box}
+.fh-spending-detail-table{width:100%!important;min-width:100%;max-width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;box-sizing:border-box}
+.fh-spending-detail-table thead{width:100%}
+.fh-spending-detail-table thead tr{background:color-mix(in srgb,var(--fh-primary,#7650d8) 10%,var(--fh-surface-base,#fff))}
+.fh-spending-detail-table th{box-sizing:border-box;padding:9px 10px!important;text-align:left;font-size:10px!important;font-weight:700!important;letter-spacing:.035em;color:var(--fh-surface-muted,#716780)!important;white-space:nowrap;background:color-mix(in srgb,var(--fh-primary,#7650d8) 10%,var(--fh-surface-base,#fff))!important;border-bottom:1px solid var(--fh-surface-border,#ddd2eb)!important}
+.fh-spending-detail-table th:nth-child(1),.fh-spending-detail-table td:nth-child(1){width:19%;white-space:nowrap}
+.fh-spending-detail-table th:nth-child(2),.fh-spending-detail-table td:nth-child(2){width:43%}
+.fh-spending-detail-table th:nth-child(3),.fh-spending-detail-table td:nth-child(3){width:27%;text-align:right;white-space:nowrap}
+.fh-spending-detail-table th:nth-child(4),.fh-spending-detail-table td:nth-child(4){width:11%;text-align:right;white-space:nowrap}
+.fh-spending-detail-table td{box-sizing:border-box;padding:10px!important;vertical-align:middle;border-bottom:1px solid var(--fh-surface-border,#ddd2eb);overflow-wrap:anywhere}
+.fh-spending-detail-table tbody tr:last-child td{border-bottom:0}
+.fh-spending-detail-table .fh-open-details-icon{margin-left:auto}
+html.dark .fh-spending-detail-table thead tr,
+html.dark .fh-spending-detail-table th,
+html[data-theme="dark"] .fh-spending-detail-table thead tr,
+html[data-theme="dark"] .fh-spending-detail-table th{background:color-mix(in srgb,var(--fh-primary,#7650d8) 19%,var(--fh-surface-base,#1f2937))!important;color:var(--fh-surface-text,#f3f4f6)!important;border-bottom-color:var(--fh-surface-border,#3b4658)!important}
+@media(max-width:560px){
+ .fh-spending-detail-table th,.fh-spending-detail-table td{padding:8px 7px!important}
+ .fh-spending-detail-table th:nth-child(1),.fh-spending-detail-table td:nth-child(1){width:21%}
+ .fh-spending-detail-table th:nth-child(2),.fh-spending-detail-table td:nth-child(2){width:39%}
+ .fh-spending-detail-table th:nth-child(3),.fh-spending-detail-table td:nth-child(3){width:28%}
+ .fh-spending-detail-table th:nth-child(4),.fh-spending-detail-table td:nth-child(4){width:12%}
+}
+</style>
+
+<style id="finhub-available-to-spend-dashboard-card-v1">
+#tab-dashboard #available-to-spend-card{padding:0!important;min-width:0;overflow:hidden}
+#tab-dashboard #available-to-spend-card .fh-dashboard-disclosure-content{padding:.85rem 1rem!important;background:var(--fh-card)}
+#tab-dashboard #available-to-spend-card .fh-available-spend-primary{display:flex;align-items:center;justify-content:space-between;gap:.65rem;min-height:0}
+#tab-dashboard #available-to-spend-card .fh-available-spend-primary>div:first-child{min-width:0}
+#tab-dashboard #available-to-spend-card #available-to-spend-value{font-size:1.45rem;line-height:1.8rem;margin-top:.1rem}
+#tab-dashboard #available-to-spend-card .fh-available-spend-unallocated{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem;margin-top:.65rem;padding-top:.6rem;border-top:1px solid var(--fh-border);font-size:.72rem}
+#tab-dashboard #available-to-spend-card .fh-available-spend-unallocated strong{font-size:.82rem}
+#tab-dashboard #available-to-spend-card .fh-available-spend-primary>button{padding:.3rem .45rem;font-size:.72rem}
+@media(max-width:640px){#tab-dashboard #available-to-spend-card .fh-dashboard-disclosure-content{padding:.75rem!important}}
 </style>
 
 </body>
