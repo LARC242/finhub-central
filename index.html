@@ -6290,7 +6290,7 @@ body[data-finhub-theme] .fh-btn-cancel:disabled {
 <div class="fh-disclosure-panel p-4 space-y-4">
 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 <div><label class="block text-xs font-semibold fh-theme-muted mb-1" for="debt-strategy">Payoff strategy</label><select class="w-full fh-theme-raised border fh-theme-border rounded-xl px-3 py-2 text-sm" id="debt-strategy" onchange="setDebtStrategy(this.value)"><option value="custom">Manual Priority Order</option><option value="snowball">Snowball — lowest balance first</option><option value="avalanche">Avalanche — highest APR first</option></select></div>
-<div><label class="block text-xs font-semibold fh-theme-muted mb-1" for="sim-extra-per-pay">Additional payment per paycheque</label><input class="w-full fh-theme-raised border fh-theme-border rounded-xl px-3 py-2 text-sm accounting-num" id="sim-extra-per-pay" min="0" onchange="updateExtraPayoff(this.value)" step="0.01" type="number" value="0.00"/><div class="text-[11px] fh-theme-muted mt-1">Monthly equivalent: <span id="debt-extra-monthly-equivalent">$0.00</span> (24 regular paycheques per year).</div></div>
+<div class="fh-theme-raised rounded-xl p-3"><div class="text-xs font-semibold fh-theme-muted mb-1">Debt-specific extra payments</div><div class="text-sm font-bold accounting-num" id="debt-extra-summary">$0.00 / paycheque</div><div class="text-[11px] fh-theme-muted mt-1">Monthly equivalent: <span id="debt-extra-monthly-equivalent">$0.00</span>. Set amounts beside each debt in the Paycheque Planner.</div><input id="sim-extra-per-pay" type="hidden" value="0"/><span id="extra-payoff-val" class="hidden"></span></div>
 </div>
 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs"><div class="rounded-xl fh-theme-raised p-3">Estimated result <strong class="block mt-1" id="debt-sim-payoff-date">—</strong></div><div class="rounded-xl fh-theme-raised p-3">Estimated interest saved <strong class="block mt-1" id="debt-interest-saved">$0.00</strong></div><div class="rounded-xl fh-theme-raised p-3">Estimated time saved <strong class="block mt-1" id="debt-time-saved">0 Months</strong></div></div>
 <div><h4 class="font-semibold text-sm mb-2">Compare payoff strategies</h4><div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="fh-theme-raised fh-theme-muted"><tr><th class="px-3 py-2">Strategy</th><th class="px-3 py-2 text-right">Estimated months</th><th class="px-3 py-2 text-right">Estimated interest</th><th class="px-3 py-2 text-right">Debt-free date</th></tr></thead><tbody id="debt-strategy-comparison-rows"></tbody></table></div></div>
@@ -12816,7 +12816,8 @@ ${acc.name}`);
       const variableState = getVariablePoolAllocationState(zbb, cycle, period);
       const variableCents = zbbMoneyCents(variableState.poolBudget);
       const debtCents = (zbb.debts || []).filter(item => !isMomLoanPlannerDebtItem(item, zbb)).reduce((sum, item) => sum + getZbbItemCycleCents(item, cycle), 0)
-        + zbbMoneyCents(getExtraDebtContributionForPaycheque(cycle));
+        + zbbMoneyCents(getExtraDebtContributionForPaycheque(cycle))
+        + zbbMoneyCents(getExtraDebtAllocationsTotal(cycle));
       // Bill-reserve contributions are funding earmarks for obligations already
       // represented in the Bills total (fixed bills and variable bills). Do not
       // add them to Savings a second time in the paycheque summary. The Savings
@@ -14522,10 +14523,9 @@ ${acc.name}`);
       if (unassigned > 0.005 || Object.prototype.hasOwnProperty.call(scenario.lines, 'variable::__unassigned-pool')) {
         totals.variable += getValue('variable', '__unassigned-pool', unassigned);
       }
-      const extraDebt = Number(getExtraDebtContributionForPaycheque(cycle)) || 0;
-      if (extraDebt > 0 || Object.prototype.hasOwnProperty.call(scenario.lines, 'debts::__extra-debt')) {
-        totals.debts += getValue('debts', '__extra-debt', extraDebt);
-      }
+      totals.debts += getExtraDebtAllocationsTotal(cycle);
+      const legacyExtraDebt = Number(getExtraDebtContributionForPaycheque(cycle)) || 0;
+      if (legacyExtraDebt > 0) totals.debts += legacyExtraDebt;
       const income = totals.incomes;
       const allocated = totals.bills + totals.debts + totals.variable + totals.savings;
       return { ...totals, income, allocated, remaining: income - allocated, baselineRemaining: baseline.remaining };
@@ -14589,12 +14589,13 @@ ${acc.name}`);
           });
         }
       });
-      const extraDebt = Number(getExtraDebtContributionForPaycheque(cycle)) || 0;
-      if (extraDebt > 0 || Object.prototype.hasOwnProperty.call(scenario.lines, 'debts::__extra-debt')) {
-        const value = getLineValue('debts', '__extra-debt', extraDebt);
-        totals.debts += value;
-        lineRows.push({ section: sections[2], item: { id: '__extra-debt', name: 'Extra debt contribution' }, original: extraDebt, value });
-      }
+      Object.entries(getExtraDebtAllocationsForPaycheque(cycle)).forEach(([debtId, amount]) => {
+        const account = (state.accounts || []).find(a => String(a.id) === String(debtId));
+        totals.debts += amount;
+        lineRows.push({ section: sections[2], item: { id: `__extra-debt-${debtId}`, name: `Extra payment · ${account?.name || 'Debt account'}` }, original: amount, value: amount });
+      });
+      const legacyExtraDebt = Number(getExtraDebtContributionForPaycheque(cycle)) || 0;
+      if (legacyExtraDebt > 0) { totals.debts += legacyExtraDebt; lineRows.push({ section: sections[2], item: { id: '__legacy-extra-debt', name: 'Legacy unassigned extra debt contribution' }, original: legacyExtraDebt, value: legacyExtraDebt }); }
       const income = totals.incomes;
       const allocated = totals.bills + totals.debts + totals.variable + totals.savings;
       const remaining = income - allocated;
@@ -15537,7 +15538,7 @@ ${acc.name}`);
       variableSum = activeCycleTotals.variable;
       debtSum = activeCycleTotals.debt;
       savingsSum = activeCycleTotals.savings;
-      const extraDebtThisPaycheque = getExtraDebtContributionForPaycheque(cycle);
+      const extraDebtThisPaycheque = getExtraDebtAllocationsTotal(cycle) + getExtraDebtContributionForPaycheque(cycle);
       // Use the shared cents-based allocation engine for every displayed budget line.
       const calcAmt = (item, sectionKey) => sectionKey === 'variable' ? (Number(variablePoolState.allocations[item.id]) || 0) : zbbCentsMoney(getZbbItemCycleCents(item, cycle));
       renderZbbBudgetIntegrity(zbb, period);
@@ -15919,8 +15920,17 @@ ${acc.name}`);
       }
       renderSection('zbb-debt-list', zbb.debts, 'debt', 'text-amber-600 dark:text-amber-400');
       const zbbDebtList = document.getElementById('zbb-debt-list');
+      const extraDebtAllocations = getExtraDebtAllocationsForPaycheque(cycle);
+      const activeDebtAccounts = (state.accounts || []).filter(account => account.type === 'debt' && !account.archived);
       if (zbbDebtList) {
-        zbbDebtList.insertAdjacentHTML('beforeend', `<div class="fh-extra-debt-contribution flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border text-xs"><div><div class="fh-extra-debt-contribution-title font-semibold">Extra debt contribution · Paycheque ${cycle}</div><div class="fh-extra-debt-contribution-description text-[10px]">Separate from required minimum payments; flows into the Debt payoff simulator.</div></div><div class="flex items-center gap-2"><span class="fh-extra-debt-contribution-currency">$</span><input type="number" min="0" step="0.01" value="${extraDebtThisPaycheque.toFixed(2)}" onchange="updateZbbExtraDebtContribution(this.value)" aria-label="Extra debt contribution for paycheque ${cycle}" class="fh-extra-debt-contribution-input w-32 text-right rounded-lg px-2 py-1.5 font-bold accounting-num"></div></div>`);
+        const allocationRows = activeDebtAccounts.map(account => {
+          const amount = Number(extraDebtAllocations[String(account.id)]) || 0;
+          return `<div class="fh-extra-debt-contribution flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border text-xs"><div class="min-w-0"><div class="fh-extra-debt-contribution-title font-semibold">${escapeHtml(account.name || 'Debt account')}</div><div class="fh-extra-debt-contribution-description text-[10px]">Extra payment for Paycheque ${cycle}; separate from the required minimum.</div></div><label class="flex items-center gap-2"><span class="fh-extra-debt-contribution-currency">$</span><input type="number" min="0" step="0.01" value="${amount.toFixed(2)}" onchange="updateZbbDebtSpecificExtra('${escapeHtml(account.id)}',this.value)" aria-label="Extra payment to ${escapeHtml(account.name || 'debt')} for paycheque ${cycle}" class="fh-extra-debt-contribution-input w-32 text-right rounded-lg px-2 py-1.5 font-bold accounting-num"></label></div>`;
+        }).join('');
+        const totalExtra = getExtraDebtAllocationsTotal(cycle);
+        const legacyAmount = getExtraDebtContributionForPaycheque(cycle);
+        const legacyMarkup = legacyAmount > 0.005 ? `<div class="fh-extra-debt-contribution flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border text-xs"><div><div class="fh-extra-debt-contribution-title font-semibold">Unassigned legacy extra contribution</div><div class="fh-extra-debt-contribution-description text-[10px]">This amount was saved by the previous generic pool. Assign it to a debt above, then set this to $0 when ready.</div></div><label class="flex items-center gap-2"><span>$</span><input type="number" min="0" step="0.01" value="${Number(legacyAmount).toFixed(2)}" onchange="updateZbbExtraDebtContribution(this.value)" aria-label="Unassigned legacy extra debt contribution for paycheque ${cycle}" class="fh-extra-debt-contribution-input w-32 text-right rounded-lg px-2 py-1.5 font-bold accounting-num"></label></div>` : '';
+        zbbDebtList.insertAdjacentHTML('beforeend', `<details class="fh-extra-debt-dropdown mt-3" aria-label="Extra debt payments for Paycheque ${cycle}"><summary class="fh-extra-debt-dropdown-summary"><span class="fh-extra-debt-dropdown-copy"><span class="fh-extra-debt-dropdown-title">Extra debt payments · Paycheque ${cycle}</span><span class="fh-extra-debt-dropdown-description">Assign additional money directly to the debt you want to pay down. These do not change minimum payments.</span></span><span class="fh-extra-debt-dropdown-total"><span>Total</span><strong class="accounting-num">${formatFinancial(totalExtra + legacyAmount)}</strong><span class="fh-extra-debt-chevron" aria-hidden="true">⌄</span></span></summary><div class="fh-extra-debt-dropdown-content">${allocationRows || '<p class="text-xs fh-theme-muted p-3">Add a debt account to allocate extra payments.</p>'}${legacyMarkup}</div></details>`);
       }
       renderSection('zbb-savings-list', (zbb.savings || []).filter(item => item && item.allocationOnly !== true && getSavingsFundingClass(item) === 'sinking'), 'savings', 'text-indigo-600 dark:text-indigo-400');
       renderSection('fh-debt-reserve-contributions-host', (zbb.savings || []).filter(item => item && item.allocationOnly !== true && getSavingsFundingClass(item) === 'debt_reserve'), 'savings', 'text-indigo-600 dark:text-indigo-400');
@@ -20810,7 +20820,7 @@ No payment links or balance changes were retained.`);
         }
         if (window.closeLedgerFilterPeriod && (String(window.closeLedgerFilterPeriod).length===4 ? ledgerDateKey(t.date).slice(0,4) : ledgerDateKey(t.date).slice(0,7)) !== String(window.closeLedgerFilterPeriod)) return false;
         if (Array.isArray(window.dataHealthTransactionIds) && window.dataHealthTransactionIds.length && !window.dataHealthTransactionIds.some(id => String(id) === String(t.id))) return false;
-        if (window.closeLedgerFilterOnlyUnmatched && (t.statementMatchId || t.statementMatchGroupId)) return false;
+        if (window.closeLedgerFilterOnlyUnmatched && !transactionNeedsStatementReconciliation(t)) return false;
         const acc = state.accounts.find(a => a.id === t.accountId);
         const accName = acc ? acc.name.toLowerCase() : '';
         for (const [filterKey] of LEDGER_FILTERS) {
@@ -21882,6 +21892,11 @@ No payment links or balance changes were retained.`);
         if(statementImportCancelRequested)throw new Error('Processing cancelled.');
         const persistStartedAt=performance.now();
         persistStatementBatch();
+        // Statement links can change Monthly Review counts immediately. Refresh
+        // dependent review panels after the transaction/match state is persisted.
+        renderMonthlyClose();
+        renderYearEndClose();
+        renderDataHealth();
         statementImportPhaseTimings.push({phase:'Review batch persistence',elapsedMs:Number((performance.now()-persistStartedAt).toFixed(3))});
         console.info('[FinHub Statement Import] phase timings',statementImportPhaseTimings);
       if(host&&skipped){const note=document.createElement('div');note.className='text-[10px] text-amber-500 border border-amber-500/20 rounded-lg p-2';note.innerHTML=`Loaded ${rows.length} row(s); skipped ${skipped} invalid row(s).${parseErrors.slice(0,5).map(x=>`<div>${escapeHtml(x)}</div>`).join('')}`;host.prepend(note);}
@@ -23649,6 +23664,45 @@ No payment links or balance changes were retained.`);
       saveData(); renderSettings(); renderLedger(); renderDashboard(); renderZbbFundingTracker();
     }
 
+    // Debt-specific extra payments are stored independently for each paycheque.
+    // P1/P2 use their own saved allocations; P3 is optional and separate.
+    function getExtraDebtAllocationsForPaycheque(cycle) {
+      const all = state.extraDebtAllocationsByPaycheque && typeof state.extraDebtAllocationsByPaycheque === 'object' ? state.extraDebtAllocationsByPaycheque : {};
+      const source = all[String(Number(cycle) || 1)] || all[Number(cycle) || 1] || {};
+      const validIds = new Set((state.accounts || []).filter(a => a.type === 'debt' && !a.archived).map(a => String(a.id)));
+      const result = {};
+      Object.entries(source).forEach(([id, value]) => {
+        const amount = Number(value);
+        if (validIds.has(String(id)) && Number.isFinite(amount) && amount > 0) result[String(id)] = Math.round(amount * 100) / 100;
+      });
+      return result;
+    }
+    function getExtraDebtAllocationsTotal(cycle) {
+      return Object.values(getExtraDebtAllocationsForPaycheque(cycle)).reduce((sum, amount) => sum + amount, 0);
+    }
+    function updateZbbDebtSpecificExtra(debtId, rawValue) {
+      const cycle = Number(state.selectedPayCycle || 1);
+      const amount = String(rawValue ?? '').trim() === '' ? 0 : Number(rawValue);
+      if (!Number.isFinite(amount) || amount < 0) { alert('Enter a valid extra payment of zero or more.'); renderZbbPlanner(); return; }
+      const normalized = Math.round(amount * 100) / 100;
+      if (!state.extraDebtAllocationsByPaycheque || typeof state.extraDebtAllocationsByPaycheque !== 'object') state.extraDebtAllocationsByPaycheque = {};
+      const key = String(cycle);
+      if (!state.extraDebtAllocationsByPaycheque[key] || typeof state.extraDebtAllocationsByPaycheque[key] !== 'object') state.extraDebtAllocationsByPaycheque[key] = {};
+      const current = Number(state.extraDebtAllocationsByPaycheque[key][String(debtId)]) || 0;
+      if (Math.abs(current - normalized) < 0.005) return;
+      captureUndo(`Change ${cycle === 3 ? 'third-paycheque' : 'paycheque'} extra payment for ${state.accounts.find(a => String(a.id) === String(debtId))?.name || 'debt'}`);
+      if (normalized > 0) state.extraDebtAllocationsByPaycheque[key][String(debtId)] = normalized;
+      else delete state.extraDebtAllocationsByPaycheque[key][String(debtId)];
+      saveData(); renderZbbPlanner(); renderDebtPlanner();
+    }
+    function getMonthlyExtraDebtAllocations() {
+      const p1 = getExtraDebtAllocationsForPaycheque(1), p2 = getExtraDebtAllocationsForPaycheque(2), p3 = getExtraDebtAllocationsForPaycheque(3);
+      const ids = new Set([...Object.keys(p1), ...Object.keys(p2), ...Object.keys(p3)]);
+      const monthly = {};
+      ids.forEach(id => { monthly[id] = Math.round(((Number(p1[id]) || 0) * 12 + (Number(p2[id]) || 0) * 12 + (Number(p3[id]) || 0) * 2) / 12 * 100) / 100; });
+      return monthly;
+    }
+
     function getExtraDebtContributionPerPaycheque() {
       if (state.extraPayoffPerPaycheque !== undefined && state.extraPayoffPerPaycheque !== null && Number.isFinite(Number(state.extraPayoffPerPaycheque))) {
         return Math.max(0, Number(state.extraPayoffPerPaycheque) || 0);
@@ -23868,7 +23922,8 @@ No payment links or balance changes were retained.`);
       }));
 
       const strategy = state.debtStrategy || document.getElementById('debt-strategy')?.value || 'custom';
-      const extra = Math.max(0, Number(extraMonthly) || 0);
+      const directedExtras = extraMonthly && typeof extraMonthly === 'object' ? extraMonthly : {};
+      const legacyExtra = extraMonthly && typeof extraMonthly === 'object' ? Math.max(0, Number(extraMonthly.__legacyPool) || 0) : Math.max(0, Number(extraMonthly) || 0);
       const periodStartInitial = new Date();
       periodStartInitial.setHours(0, 0, 0, 0);
       let periodStart = periodStartInitial;
@@ -23937,9 +23992,16 @@ No payment links or balance changes were retained.`);
           totalPaid += applied;
         });
 
-        // Extra principal and unused conventional minimums flow to the chosen
-        // payoff priority. The per-paycheque input is annualized elsewhere.
-        let paymentPool = extra + freedMinimums;
+        // Apply explicitly directed extra principal to its selected debt first.
+        // Any unused amount on a paid-off debt is not silently reassigned.
+        items.forEach(item => {
+          if (item.balance <= 0.005) return;
+          const directed = Math.max(0, Number(directedExtras[item.id]) || 0);
+          const payment = Math.min(item.balance, directed);
+          if (payment > 0) { item.balance = Math.round((item.balance - payment) * 100) / 100; item.periodExtraPaid = (Number(item.periodExtraPaid) || 0) + payment; periodExtraPaid += payment; totalPaid += payment; }
+        });
+        // Legacy unassigned contributions and freed minimums follow payoff priority.
+        let paymentPool = legacyExtra + freedMinimums;
         const ordered = items.filter(item => item.balance > 0.005);
         if (strategy === 'snowball') {
           ordered.sort((a, b) => a.balance - b.balance || a.name.localeCompare(b.name));
@@ -24408,14 +24470,16 @@ No payment links or balance changes were retained.`);
       if (minEl) minEl.innerText = formatFinancial(knownMinimums);
       const note = document.getElementById('debt-minimum-note');
       if (note) note.innerText = missingMinimums ? `${missingMinimums} account(s) missing a minimum payment` : 'Across all listed debt accounts';
-      const extraPerPaycheque = getExtraDebtContributionPerPaycheque();
-      const extra = getExtraDebtContributionMonthlyEquivalent();
+      const cycleForSummary = Number(state.selectedPayCycle || 1);
+      const extraPerPaycheque = getExtraDebtAllocationsTotal(cycleForSummary);
+      const extra = getMonthlyExtraDebtAllocations();
+      const extraMonthlyTotal = Object.values(extra).reduce((sum, amount) => sum + amount, 0) + getExtraDebtContributionMonthlyEquivalent();
       const extraEl = document.getElementById('debt-extra-summary');
-      if (extraEl) extraEl.innerText = formatFinancial(extraPerPaycheque);
+      if (extraEl) extraEl.innerText = `${formatFinancial(extraPerPaycheque)} / paycheque`;
       const monthlyExtraEl = document.getElementById('debt-extra-summary-monthly');
-      if (monthlyExtraEl) monthlyExtraEl.innerText = formatFinancial(extra);
+      if (monthlyExtraEl) monthlyExtraEl.innerText = formatFinancial(extraMonthlyTotal);
       const simulatorInput = document.getElementById('sim-extra-per-pay');
-      if (simulatorInput && document.activeElement !== simulatorInput) simulatorInput.value = extraPerPaycheque.toFixed(2);
+      if (simulatorInput) simulatorInput.value = '0';
       const simulatorLabel = document.getElementById('extra-payoff-val');
       if (simulatorLabel) simulatorLabel.innerText = `${formatFinancial(extraPerPaycheque)} / paycheque`;
       const monthlyEquivalentLabel = document.getElementById('debt-extra-monthly-equivalent');
@@ -24456,13 +24520,13 @@ No payment links or balance changes were retained.`);
       });
 
       const baseline = simulateDebtPayoff(debts, 0);
-      const accelerated = simulateDebtPayoff(debts, extra);
+      const accelerated = simulateDebtPayoff(debts, { ...extra, __legacyPool: getExtraDebtContributionMonthlyEquivalent() });
       const dateEl = document.getElementById('debt-sim-payoff-date');
       if (!debts.length || totalBal <= 0) {
         dateEl.innerText = '';
         document.getElementById('debt-interest-saved').innerText = formatFinancial(0);
         document.getElementById('debt-time-saved').innerText = '0 Months';
-      } else if (extra <= 0) {
+      } else if (extraMonthlyTotal <= 0) {
         dateEl.innerText = 'Enter an additional payment to estimate your savings';
         document.getElementById('debt-interest-saved').innerText = formatFinancial(0);
         document.getElementById('debt-time-saved').innerText = '0 Months';
@@ -24481,7 +24545,7 @@ No payment links or balance changes were retained.`);
         document.getElementById('debt-interest-saved').innerText = baseline.paidOff ? formatFinancial(Math.max(0,baseline.interest-accelerated.interest)) : '—';
         document.getElementById('debt-time-saved').innerText = baseline.paidOff ? `${Math.max(0,baseline.months-accelerated.months)} Months` : '—';
       }
-      renderDebtProjectionTables(debts, extra, accelerated);
+      renderDebtProjectionTables(debts, { ...extra, __legacyPool: getExtraDebtContributionMonthlyEquivalent() }, accelerated);
       renderDebtPaymentHistory();
       renderDebtUpcomingBills();
       renderDebtReporting();
@@ -27363,7 +27427,7 @@ function openTransactionModal(requestedEditId = null) {
         if(t.accountId && !ids.has(String(t.accountId)) && !t.transferToAccountId) missingAccount.push(t);
         if(!/^\d{4}-\d{2}-\d{2}$/.test(String(t.date||'')) || Number.isNaN(Date.parse(`${t.date}T12:00:00`))) missingDate.push(t);
         if(['Expense','Income','Interest Charge'].includes(t.type) && !t.category) missingCategory.push(t);
-        if(!(t.type === 'Transfer' && t.transferToAccountId ? (t.transferStatementMatches || []).length : (t.statementMatchId || t.statementMatchGroupId))) unmatched.push(t);
+        if(transactionNeedsStatementReconciliation(t)) unmatched.push(t);
         if(t.type==='Expense' && !String(t.vendor||'').trim()) missingVendor.push(t);
         if(t.refundOfTransactionId) {
           const original=tx.find(x=>String(x.id)===String(t.refundOfTransactionId));
@@ -27518,7 +27582,17 @@ function openTransactionModal(requestedEditId = null) {
       host.innerHTML=rows.length?`<table class="w-full text-sm"><thead><tr class="bg-gray-100 dark:bg-gray-800"><th class="text-left p-2">Period</th><th class="text-left p-2">Type</th><th class="text-left p-2">Event</th><th class="text-left p-2">Recorded</th><th class="text-left p-2">Reason / Notes</th><th class="text-left p-2">Details</th><th class="text-left p-2">Action</th></tr></thead><tbody>${rows.map(x=>{const monthly=x.periodType==='monthly',period=String(x.periodKey||''),eventLabel=x.eventType==='reopened'?'Reopened':'Snapshot saved';return `<tr class="border-t border-gray-200 dark:border-gray-700"><td class="p-2">${escapeHtml(period)}</td><td class="p-2">${monthly?'Monthly':'Year-end'}</td><td class="p-2">${eventLabel} · #${Number(x.sequence)||1}</td><td class="p-2">${x.occurredAt?formatDateTimeMDY(x.occurredAt):'—'}</td><td class="p-2">${escapeHtml(x.reason||x.snapshot?.status||'—')}</td><td class="p-2"><details><summary class="cursor-pointer text-indigo-600 dark:text-cyan-300 underline">View saved figures</summary>${closeHistorySnapshotMarkup(x)}</details></td><td class="p-2"><button class="text-indigo-600 dark:text-cyan-300 underline" onclick="${monthly?`document.getElementById('monthly-close-period').value='${escapeHtml(period)}';switchCheckInPanel('monthly');renderMonthlyClose()`:`document.getElementById('year-end-period').value='${escapeHtml(period)}';switchCheckInPanel('yearly');renderYearEndClose()`}">Review period</button></td></tr>`;}).join('')}</tbody></table>`:'<p class="text-sm text-gray-500">No saved close history yet.</p>';
     }
     function closePeriod(){return document.getElementById('monthly-close-period')?.value||new Date().toISOString().slice(0,7);}
-    function closeMetrics(period){const tx=(state.transactions||[]).filter(t=>String(t.date||'').slice(0,7)===period),accounts=(state.accounts||[]).filter(a=>!a.archived),unrec=accounts.filter(a=>!a.lastReconciledAt||String(a.lastReconciledAt).slice(0,7)!==period),reporting=getFinancialReportingSummary(tx),income=reporting.income,expense=reporting.expenses,unmatched=tx.filter(t=>!(t.type==='Transfer'&&t.transferToAccountId?(t.transferStatementMatches||[]).length:(t.statementMatchId||t.statementMatchGroupId))),outstandingBills=(state.calendarBills||[]).filter(b=>!b.paid&&!b.recurrenceOccurrenceDeleted&&String(b.date||'').slice(0,7)===period);return {tx,accounts,unrec,income,expense,reporting,unmatched,outstandingBills};}
+    // One shared definition keeps Monthly Review, year-end review, data health,
+    // and the ledger's unmatched-only drill-down in sync. A match flagged for
+    // review remains outstanding until the user resolves that exception.
+    function transactionNeedsStatementReconciliation(t){
+      if(!t)return true;
+      const matched=t.type==='Transfer'&&t.transferToAccountId
+        ? Array.isArray(t.transferStatementMatches)&&t.transferStatementMatches.length>0
+        : !!(t.statementMatchId||t.statementMatchGroupId);
+      return !matched||!!t.statementMatchNeedsReview;
+    }
+    function closeMetrics(period){const tx=(state.transactions||[]).filter(t=>String(t.date||'').slice(0,7)===period),accounts=(state.accounts||[]).filter(a=>!a.archived),unrec=accounts.filter(a=>!a.lastReconciledAt||String(a.lastReconciledAt).slice(0,7)!==period),reporting=getFinancialReportingSummary(tx),income=reporting.income,expense=reporting.expenses,unmatched=tx.filter(transactionNeedsStatementReconciliation),outstandingBills=(state.calendarBills||[]).filter(b=>!b.paid&&!b.recurrenceOccurrenceDeleted&&String(b.date||'').slice(0,7)===period);return {tx,accounts,unrec,income,expense,reporting,unmatched,outstandingBills};}
     const MONTH_CLOSE_TASKS=[['review_income_expenses','Review monthly income and expenses for completeness'],['review_budget','Compare budget actuals with the paycheque plan'],['review_accounts','Reconcile bank and credit card accounts; investigate differences'],['review_unmatched','Review unmatched or unreconciled transactions'],['review_bills','Review paid and outstanding bills and scheduled income'],['review_debt','Review debt balances, principal payments and interest'],['review_savings','Review savings contributions and sinking-fund balances'],['review_transfers','Review transfers, refunds and unusual or duplicate entries'],['review_carryforward','Confirm variable pool carry-forward/reset decisions'],['backup','Save a current JSON backup']];
     const YEAR_END_TASKS=[['monthly_coverage','Confirm all 12 monthly close snapshots are complete'],['unmatched','Review unmatched and unreconciled transactions'],['income_expenses','Review annual income and expenses against the full-year budget'],['debt_savings','Review debt principal, interest, savings and sinking-fund balances'],['account_balances','Confirm December 31 balances for all active accounts'],['bills_transfers','Review outstanding bills, scheduled income, transfers and refunds'],['net_worth','Compare year-end net worth with the previous year'],['backup','Save a full JSON backup before completing year-end']];
     function setMonthlyCloseTask(key,checked){const p=closePeriod();state.monthlyCloseChecklist=state.monthlyCloseChecklist||{};state.monthlyCloseChecklist[p]=state.monthlyCloseChecklist[p]||{};state.monthlyCloseChecklist[p][key]=!!checked;saveData();renderMonthlyClose();}
@@ -27642,7 +27716,7 @@ function openTransactionModal(requestedEditId = null) {
       const el=document.getElementById('monthly-close-history');if(!el)return;const p=closePeriod(),items=(state.closeHistory||[]).filter(x=>x.periodType==='monthly'&&String(x.periodKey)===p).sort((a,b)=>Number(a.sequence)-Number(b.sequence));
       el.innerHTML=items.length?'<b>Close history for this month</b><div class="mt-1 space-y-1">'+items.map(x=>`<div>Version ${Number(x.sequence)||1}: <strong>${x.eventType==='reopened'?'Reopened':escapeHtml(x.snapshot?.status||'saved')}</strong> · ${formatDateTimeMDY(x.occurredAt)}${x.reason?' · '+escapeHtml(x.reason):''}</div>`).join('')+'</div>':'No saved snapshots for this month.';
     }
-    function yearEndMetrics(year){const prefix=String(year),tx=(state.transactions||[]).filter(t=>String(t.date||'').startsWith(prefix)),accounts=(state.accounts||[]).filter(a=>!a.archived),months=Array.from({length:12},(_,i)=>`${prefix}-${String(i+1).padStart(2,'0')}`),snapshots=state.monthlyCloseSnapshots||{},closed=months.filter(m=>snapshots[m]&&snapshots[m].status==='completed').length,reporting=getFinancialReportingSummary(tx),income=reporting.income,expenses=reporting.expenses,unmatched=tx.filter(t=>!(t.type==='Transfer'&&t.transferToAccountId?(t.transferStatementMatches||[]).length:(t.statementMatchId||t.statementMatchGroupId))).length;return {tx,accounts,months,closed,income,expenses,reporting,unmatched};}
+    function yearEndMetrics(year){const prefix=String(year),tx=(state.transactions||[]).filter(t=>String(t.date||'').startsWith(prefix)),accounts=(state.accounts||[]).filter(a=>!a.archived),months=Array.from({length:12},(_,i)=>`${prefix}-${String(i+1).padStart(2,'0')}`),snapshots=state.monthlyCloseSnapshots||{},closed=months.filter(m=>snapshots[m]&&snapshots[m].status==='completed').length,reporting=getFinancialReportingSummary(tx),income=reporting.income,expenses=reporting.expenses,unmatched=tx.filter(transactionNeedsStatementReconciliation).length;return {tx,accounts,months,closed,income,expenses,reporting,unmatched};}
     function setYearEndCloseTask(key,checked){const year=Number(document.getElementById('year-end-period')?.value)||new Date().getFullYear();state.yearEndChecklist=state.yearEndChecklist||{};state.yearEndChecklist[year]=state.yearEndChecklist[year]||{};state.yearEndChecklist[year][key]=!!checked;saveData();renderYearEndClose();}
     function refreshMonthlyCloseReview(){const input=document.getElementById('monthly-close-period');if(input&&!input.value)input.value=new Date().toISOString().slice(0,7);renderMonthlyClose();renderDataHealth();renderCheckInSnapshotHistory();const btn=document.querySelector('#financial-close-period-blocks button[onclick="refreshMonthlyCloseReview()"]');if(btn){const prior=btn.textContent;btn.textContent='Updated';setTimeout(()=>{if(btn.isConnected)btn.textContent=prior;},1200);}}
     function refreshYearEndCloseReview(){const input=document.getElementById('year-end-period');if(input&&!input.value)input.value=new Date().getFullYear();renderYearEndClose();renderDataHealth();renderCheckInSnapshotHistory();const btn=document.querySelector('#checkin-panel-yearly button[onclick="refreshYearEndCloseReview()"]');if(btn){const prior=btn.textContent;btn.textContent='Updated';setTimeout(()=>{if(btn.isConnected)btn.textContent=prior;},1200);}}
@@ -32106,6 +32180,42 @@ html.dark .fh-modal-surface {
   background:var(--fh-card);
   color:var(--fh-ink);
   border-color:var(--fh-border);
+}
+
+
+/* Extra debt allocations: compact disclosure control with clearer theme-aware outlines. */
+body[data-finhub-theme] #tab-biweekly .fh-extra-debt-dropdown {
+  border:1.5px solid var(--fh-border) !important;
+  border-radius:1rem;
+  overflow:hidden;
+  background:var(--fh-card);
+  box-shadow:0 1px 3px rgba(35,20,65,.08);
+}
+body[data-finhub-theme] #tab-biweekly .fh-extra-debt-dropdown-summary {
+  display:flex; align-items:center; justify-content:space-between; gap:1rem;
+  padding:.8rem 1rem; cursor:pointer; list-style:none;
+  background:var(--fh-raised,var(--fh-card)); color:var(--fh-ink);
+  outline:none; transition:background .15s ease,border-color .15s ease;
+}
+body[data-finhub-theme] #tab-biweekly .fh-extra-debt-dropdown-summary::-webkit-details-marker { display:none; }
+body[data-finhub-theme] #tab-biweekly .fh-extra-debt-dropdown-summary:hover { filter:brightness(.985); }
+body[data-finhub-theme] #tab-biweekly .fh-extra-debt-dropdown-summary:focus-visible { outline:2px solid var(--fh-accent,var(--fh-status-income)); outline-offset:-3px; }
+body[data-finhub-theme] #tab-biweekly .fh-extra-debt-dropdown-copy { display:flex; flex-direction:column; min-width:0; gap:.18rem; }
+body[data-finhub-theme] #tab-biweekly .fh-extra-debt-dropdown-title { font-size:.8rem; font-weight:750; color:var(--fh-ink); }
+body[data-finhub-theme] #tab-biweekly .fh-extra-debt-dropdown-description { font-size:.68rem; color:var(--fh-muted); line-height:1.35; }
+body[data-finhub-theme] #tab-biweekly .fh-extra-debt-dropdown-total { display:flex; align-items:center; gap:.45rem; flex-shrink:0; font-size:.72rem; color:var(--fh-muted); }
+body[data-finhub-theme] #tab-biweekly .fh-extra-debt-dropdown-total strong { color:var(--fh-ink); }
+body[data-finhub-theme] #tab-biweekly .fh-extra-debt-chevron { display:inline-block; margin-left:.25rem; font-size:1.05rem; transition:transform .18s ease; }
+body[data-finhub-theme] #tab-biweekly .fh-extra-debt-dropdown[open] .fh-extra-debt-chevron { transform:rotate(180deg); }
+body[data-finhub-theme] #tab-biweekly .fh-extra-debt-dropdown-content { display:grid; gap:.55rem; padding:.7rem; border-top:1px solid var(--fh-border); }
+body[data-finhub-theme] #tab-biweekly .fh-extra-debt-dropdown-content .fh-extra-debt-contribution { border-width:1.5px !important; border-style:solid !important; border-radius:.8rem !important; box-shadow:inset 0 0 0 1px rgba(100,75,140,.05); }
+body[data-finhub-theme] #tab-biweekly .fh-extra-debt-dropdown-content .fh-extra-debt-contribution-input { border-width:1.5px !important; }
+body[data-finhub-theme] #tab-biweekly .fh-extra-debt-dropdown-content .fh-extra-debt-contribution-input:focus { outline:2px solid var(--fh-accent,var(--fh-status-income)); outline-offset:1px; }
+html.dark body[data-finhub-theme] #tab-biweekly .fh-extra-debt-dropdown { background:var(--fh-dark-card,var(--fh-card)); box-shadow:0 1px 4px rgba(0,0,0,.22); }
+html.dark body[data-finhub-theme] #tab-biweekly .fh-extra-debt-dropdown-summary { background:var(--fh-dark-raised,var(--fh-raised)); }
+@media (max-width:640px) {
+  body[data-finhub-theme] #tab-biweekly .fh-extra-debt-dropdown-summary { align-items:flex-start; }
+  body[data-finhub-theme] #tab-biweekly .fh-extra-debt-dropdown-total { gap:.3rem; }
 }
 
 /* Paycheque Planner extra debt contribution: inherit the active theme's coordinated surfaces. */
@@ -43978,6 +44088,17 @@ html[data-theme="dark"] .fh-spending-detail-table th{background:color-mix(in srg
 @media(max-width:640px){#tab-dashboard #available-to-spend-card .fh-dashboard-disclosure-content{padding:.75rem!important}}
 </style>
 
+
+
+<style id="fh-extra-debt-account-label-theme-colours-v3">
+/* Debt names are labels, not success indicators. Use each theme's primary text accent. */
+html body[data-finhub-theme] #tab-biweekly .fh-extra-debt-contribution-title {
+  color:var(--fh-primary,var(--fh-ink)) !important;
+}
+html.dark body[data-finhub-theme] #tab-biweekly .fh-extra-debt-contribution-title {
+  color:var(--fh-dark-primary,var(--fh-primary,var(--fh-dark-ink,var(--fh-ink)))) !important;
+}
+</style>
 </body>
 
 <style id="finhub-v241-unified-bills-funding-layout">
