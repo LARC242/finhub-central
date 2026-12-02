@@ -9754,6 +9754,43 @@ Bonus" rows="4"></textarea></div>
         .map(el=>el.dataset.dashboardBlock) : [];
     }
 
+    function readDashboardLayoutFromDOM() {
+      const grid=getMonthlyPerformanceGrid();
+      const columns=grid?[...grid.querySelectorAll(':scope > .fh-dashboard-column')]:[];
+      return {columns:columns.map(col=>[...col.querySelectorAll(':scope > [data-dashboard-block]')].map(card=>card.dataset.dashboardBlock))};
+    }
+
+    function normalizeDashboardLayout(preferred) {
+      const saved=state.dashboardLayout;
+      if(saved&&Array.isArray(saved.columns)){
+        const seen=new Set();
+        const columns=saved.columns.slice(0,3).map(col=>(Array.isArray(col)?col:[]).filter(id=>{
+          if(!preferred.includes(id)||seen.has(id))return false;
+          seen.add(id);return true;
+        }));
+        while(columns.length<3)columns.push([]);
+        preferred.forEach(id=>{if(!seen.has(id)){columns[1].push(id);seen.add(id);}});
+        return {columns};
+      }
+      // Migrate older versions, which remembered a single order but hard-coded
+      // column membership. Preserve that order within the former default columns.
+      const oldOrder=Array.isArray(state.dashboardOrder)?state.dashboardOrder:[];
+      const ordered=[...oldOrder.filter(id=>preferred.includes(id)),...preferred.filter(id=>!oldOrder.includes(id))];
+      const defaults={0:['upcoming','budget-performance'],1:['spending','debt-savings'],2:['daily-spending','cashflow-trend']};
+      const columns=[[],[],[]];
+      ordered.forEach(id=>{
+        const col=Object.keys(defaults).find(key=>defaults[key].includes(id));
+        columns[Number(col??1)].push(id);
+      });
+      return {columns};
+    }
+
+    function persistDashboardLayout() {
+      state.dashboardLayout=readDashboardLayoutFromDOM();
+      state.dashboardOrder=state.dashboardLayout.columns.flat();
+      saveData();
+    }
+
     function applyDashboardOrder() {
       const section=document.getElementById('tab-dashboard');
       const grid=getMonthlyPerformanceGrid();
@@ -9762,12 +9799,7 @@ Bonus" rows="4"></textarea></div>
 
       const preferred=['upcoming','spending','daily-spending','budget-performance','debt-savings','cashflow-trend'];
       const cards=[...grid.querySelectorAll('[data-dashboard-block]')].filter(b=>preferred.includes(b.dataset.dashboardBlock));
-      const saved=Array.isArray(state.dashboardOrder)?state.dashboardOrder:[];
-      const order=[...saved.filter(id=>preferred.includes(id)),...preferred.filter(id=>!saved.includes(id))];
-      cards.sort((a,b)=>order.indexOf(a.dataset.dashboardBlock)-order.indexOf(b.dataset.dashboardBlock));
-
-      // Three independent vertical stacks eliminate the large blank spaces that
-      // CSS grid rows create when one card is much taller than its neighbours.
+      const layout=normalizeDashboardLayout(preferred);
       let columns=[...grid.querySelectorAll(':scope > .fh-dashboard-column')];
       if(columns.length!==3){
         grid.querySelectorAll(':scope > .fh-dashboard-column').forEach(c=>c.remove());
@@ -9780,11 +9812,13 @@ Bonus" rows="4"></textarea></div>
           columns.push(col);
         }
       }
-      const columnFor={upcoming:0,'budget-performance':0,spending:1,'debt-savings':1,'daily-spending':2,'cashflow-trend':2};
-      cards.forEach(card=>columns[columnFor[card.dataset.dashboardBlock]??0].appendChild(card));
+      const cardById=new Map(cards.map(card=>[card.dataset.dashboardBlock,card]));
+      layout.columns.forEach((ids,index)=>{
+        ids.forEach(id=>{const card=cardById.get(id);if(card)columns[index].appendChild(card);});
+      });
 
-      // Keep existing drag grips visible. Reordering within/between columns uses
-      // pointer movement and moves the card to the column under the pointer.
+      // Reordering stores each column independently, so a section moved into
+      // another column stays there after render, refresh, or navigation.
       if(!grid.dataset.verticalDragReady){
         grid.dataset.verticalDragReady='true';
         let active=null;
@@ -9796,12 +9830,11 @@ Bonus" rows="4"></textarea></div>
         const finish=()=>{
           if(!active)return;
           const {card,placeholder}=active;
-          if(placeholder.parentElement) placeholder.parentElement.insertBefore(card,placeholder);
+          if(placeholder.parentElement)placeholder.parentElement.insertBefore(card,placeholder);
           placeholder.remove();
           card.classList.remove('dragging');
           grid.querySelectorAll('.drop-target').forEach(x=>x.classList.remove('drop-target'));
-          state.dashboardOrder=getMonthlyPerformanceBlockIds();
-          saveData();
+          persistDashboardLayout();
           active=null;
         };
         grid.addEventListener('finhub-start-card-drag',e=>{active=e.detail;});
@@ -9853,18 +9886,46 @@ Bonus" rows="4"></textarea></div>
           handle.addEventListener('keydown',e=>{
             if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
             e.preventDefault();
-            const ids=getMonthlyPerformanceBlockIds(),idx=ids.indexOf(card.dataset.dashboardBlock);
-            const delta=['ArrowUp','ArrowLeft'].includes(e.key)?-1:1;
-            if(idx+delta>=0&&idx+delta<ids.length)moveDashboardBlock(card.dataset.dashboardBlock,delta);
+            const current=readDashboardLayoutFromDOM();
+            const from=current.columns.findIndex(col=>col.includes(card.dataset.dashboardBlock));
+            if(from<0)return;
+            const col=current.columns[from],idx=col.indexOf(card.dataset.dashboardBlock);
+            if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+              const next=idx+(e.key==='ArrowUp'?-1:1);
+              if(next<0||next>=col.length)return;
+              [col[idx],col[next]]=[col[next],col[idx]];
+            }else{
+              const to=from+(e.key==='ArrowLeft'?-1:1);
+              if(to<0||to>2)return;
+              col.splice(idx,1);current.columns[to].push(card.dataset.dashboardBlock);
+            }
+            state.dashboardLayout=current;state.dashboardOrder=current.columns.flat();
+            saveData();applyDashboardOrder();
           });
         }
       });
-      state.dashboardOrder=getMonthlyPerformanceBlockIds();
     }
 
-    function resetDashboardOrder(){state.dashboardOrder=['spending','daily-spending','upcoming','budget-performance','debt-savings','cashflow-trend'];saveData();applyDashboardOrder();}
-    function moveDashboardBlock(id,delta){const ids=getMonthlyPerformanceBlockIds();const i=ids.indexOf(id),j=i+delta;if(i<0||j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];state.dashboardOrder=ids;saveData();applyDashboardOrder();}
-    function reorderDashboardBlocks(from,to){const ids=getMonthlyPerformanceBlockIds();const i=ids.indexOf(from),j=ids.indexOf(to);if(i<0||j<0)return;ids.splice(j,0,ids.splice(i,1)[0]);state.dashboardOrder=ids;saveData();applyDashboardOrder();}
+    function resetDashboardOrder(){
+      state.dashboardLayout={columns:[['upcoming','budget-performance'],['spending','debt-savings'],['daily-spending','cashflow-trend']]};
+      state.dashboardOrder=state.dashboardLayout.columns.flat();
+      saveData();applyDashboardOrder();
+    }
+    function moveDashboardBlock(id,delta){
+      const layout=normalizeDashboardLayout(['upcoming','spending','daily-spending','budget-performance','debt-savings','cashflow-trend']);
+      const col=layout.columns.find(items=>items.includes(id));if(!col)return;
+      const i=col.indexOf(id),j=i+delta;if(j<0||j>=col.length)return;
+      [col[i],col[j]]=[col[j],col[i]];
+      state.dashboardLayout=layout;state.dashboardOrder=layout.columns.flat();saveData();applyDashboardOrder();
+    }
+    function reorderDashboardBlocks(from,to){
+      const layout=normalizeDashboardLayout(['upcoming','spending','daily-spending','budget-performance','debt-savings','cashflow-trend']);
+      const source=layout.columns.find(items=>items.includes(from));if(!source)return;
+      const target=layout.columns.find(items=>items.includes(to));if(!target)return;
+      const i=source.indexOf(from),j=target.indexOf(to);
+      source.splice(i,1);target.splice(j,0,from);
+      state.dashboardLayout=layout;state.dashboardOrder=layout.columns.flat();saveData();applyDashboardOrder();
+    }
 
     function setDashboardCustomRange(){const start=document.getElementById('dashboard-range-start')?.value||'';const end=document.getElementById('dashboard-range-end')?.value||'';if(start&&end&&start>end){alert('The start date must be before the end date.');return;}state.dashboardCustomRange={start,end};saveData();renderDashboard();}
 
