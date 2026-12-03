@@ -26719,8 +26719,8 @@ function openTransactionModal(requestedEditId = null) {
 
     function downloadBlob(blob, filename) { const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1200); }
     function exportTransactionsCSV() {
-      const rows=[['id','date','vendor','bankDescription','description','type','category','subcategory','amount','account','accountId','transferToAccountId']];
-      (state.transactions||[]).forEach(t=>{const acc=state.accounts.find(a=>a.id===t.accountId);rows.push([t.id,t.date,t.vendor||'',t.bankDescription||t.statementDescription||'',t.desc||'',displayFinHubTransactionType(t.type),t.category||'',t.subcategory||'',t.amount,acc?.name||'',t.accountId||'',t.transferToAccountId||'']);});
+      const rows=[['id','date','vendor','bankDescription','description','type','category','subcategory','amount','account','accountId','transferToAccountId','refundKind','refundOfTransactionId','reimbursementExpectedCents']];
+      (state.transactions||[]).forEach(t=>{const acc=state.accounts.find(a=>a.id===t.accountId);rows.push([t.id,t.date,t.vendor||'',t.bankDescription||t.statementDescription||'',t.desc||'',displayFinHubTransactionType(t.type,t),t.category||'',t.subcategory||'',t.amount,acc?.name||'',t.accountId||'',t.transferToAccountId||'',t.refundKind||'',t.refundOfTransactionId||'',t.reimbursementExpectedCents??'']);});
       const csv=rows.map(row=>row.map(v=>{const x=String(v??'');return /[",\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x;}).join(',')).join('\r\n');
       downloadBlob(new Blob([csv],{type:'text/csv;charset=utf-8'}),`finhub_transactions_${new Date().toISOString().slice(0,10)}.csv`);
     }
