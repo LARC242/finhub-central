@@ -20222,7 +20222,7 @@ No payment links or balance changes were retained.`);
       if (key === 'date') return formatDateMDY(t.date);
       if (key === 'vendor') return t.vendor || '(No vendor)';
       if (key === 'desc') return t.desc || '(No description)';
-      if (key === 'type') return (t.type === 'Expense' && Number(t.amount) < 0 && t.refundOfTransactionId) ? 'Refund / reimbursement' : displayFinHubTransactionType(t.type);
+      if (key === 'type') return (t.type === 'Expense' && Number(t.amount) < 0 && t.refundOfTransactionId) ? 'Refund' : (t.type === 'Income' ? '&#36; Income' : displayFinHubTransactionType(t.type));
       if (key === 'category') return t.category || '(Uncategorized)';
       if (key === 'subcategory') return t.subcategory || '(No subcategory)';
       if (key === 'account') return acc ? acc.name : '(No account)';
