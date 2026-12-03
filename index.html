@@ -25465,6 +25465,7 @@ No payment links or balance changes were retained.`);
         ? 'Link money received from another person to the expense it helps cover. It reduces spending, not income.'
         : 'Link money returned by the original merchant to the expense. It reduces spending, not income.';
       if (document.getElementById('tx-refund-original')?.value) applyRefundOriginalSelection(true);
+      updateTransactionTypeFields();
       updateRefundPreview();
     }
     function updateRefundPreview() {
