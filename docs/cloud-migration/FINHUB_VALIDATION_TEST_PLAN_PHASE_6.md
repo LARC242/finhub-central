@@ -104,6 +104,17 @@ A representative backup is necessary for empirical validation. Synthetic fixture
 | STM-011 | Undo after import | Exact pre-import transaction/account/match state restored |
 | STM-012 | Opening/closing statement balances | Preserved as batch evidence, not added as transactions |
 
+### E. Transaction refunds and reimbursements
+
+| ID | Test | Expected result |
+|---|---|---|
+| OFF-001 | Merchant refund linked to original expense | Refund offsets the original expense, increases the receiving account, and is not income |
+| OFF-002 | Reimbursement deposited to a different asset account than the original expense account | Accepted; receiving account increases while the original expense category is reduced |
+| OFF-003 | Multiple partial refunds and reimbursements against one expense | All offsets share the original expense's remaining capacity; total net offsets cannot exceed the original expense |
+| OFF-004 | Expected reimbursement total is greater than amounts received | Original expense shows received, expected, and outstanding amounts; expected amount creates no cash or income posting |
+| OFF-005 | Reimbursement is reversed | Net received amount decreases and outstanding balance increases by the reversed amount |
+| OFF-006 | Refund or reimbursement linked to another offset, reversal, or itself | Rejected or flagged for review; no automatic re-linking |
+
 ### E. Household settlement and credit
 
 | ID | Test | Expected result |
