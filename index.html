@@ -25464,6 +25464,7 @@ No payment links or balance changes were retained.`);
       if (description) description.textContent = isReimbursement
         ? 'Link money received from another person to the expense it helps cover. It reduces spending, not income.'
         : 'Link money returned by the original merchant to the expense. It reduces spending, not income.';
+      if (document.getElementById('tx-refund-original')?.value) applyRefundOriginalSelection(true);
       updateRefundPreview();
     }
     function updateRefundPreview() {
@@ -25570,7 +25571,16 @@ No payment links or balance changes were retained.`);
       if(updateForm){
         const expectedInput=document.getElementById('tx-reimbursement-expected');
         if(expectedInput) expectedInput.value=Number.isSafeInteger(Number(original.reimbursementExpectedCents))?(Number(original.reimbursementExpectedCents)/100).toFixed(2):'';
-        const account=document.getElementById('tx-account'); if(account) account.value=String(original.accountId||'');
+        const account=document.getElementById('tx-account');
+        if(account){
+          if((document.getElementById('tx-refund-kind')?.value||'Refund')==='Reimbursement'){
+            const currentAccount=(state.accounts||[]).find(a=>String(a.id)===String(account.value));
+            if(!currentAccount || currentAccount.type!=='asset' || currentAccount.archived){
+              const receivingAccount=(state.accounts||[]).find(a=>a.type==='asset'&&!a.archived);
+              if(receivingAccount) account.value=String(receivingAccount.id);
+            }
+          } else account.value=String(original.accountId||'');
+        }
         const category=document.getElementById('tx-category'); if(category){ refreshTransactionBucketOptions(original.category||''); category.value=original.category||''; updateSubcategoryDropdown(); }
         const sub=document.getElementById('tx-subcategory'); if(sub) sub.value=original.subcategory||'';
         const vendor=document.getElementById('tx-vendor'); if(vendor && !vendor.value.trim()) vendor.value=`${original.vendor||original.desc||'Merchant'} refund`;
@@ -25615,8 +25625,9 @@ No payment links or balance changes were retained.`);
       const vendorInput = document.getElementById('tx-vendor');
       const amountLabel = document.getElementById('tx-amount-label');
       const isIncome = selectedType === 'Income';
-      if (vendorLabel) vendorLabel.innerHTML = isDebt ? 'Creditor <span class="text-rose-500">*</span>' : isIncome ? 'Payer <span class="text-rose-500">*</span>' : 'Vendor <span class="text-rose-500">*</span>';
-      if (vendorInput) vendorInput.placeholder = isDebt ? 'e.g. RBC, TD, MBNA' : isIncome ? 'e.g. Employer, client, insurer' : 'e.g. Costco';
+      const isReimbursement = selectedType === 'Expense' && !!document.getElementById('tx-is-refund')?.checked && document.getElementById('tx-refund-kind')?.value === 'Reimbursement';
+      if (vendorLabel) vendorLabel.innerHTML = isDebt ? 'Creditor <span class="text-rose-500">*</span>' : (isIncome || isReimbursement) ? 'Payer <span class="text-rose-500">*</span>' : 'Vendor <span class="text-rose-500">*</span>';
+      if (vendorInput) vendorInput.placeholder = isDebt ? 'e.g. RBC, TD, MBNA' : (isIncome || isReimbursement) ? 'e.g. Employer, partner, friend' : 'e.g. Costco';
       renderCounterpartyOptions('tx-vendor', 'tx-counterparty-options', selectedType);
       if (amountLabel) amountLabel.textContent = isDebt ? 'Payment Amount ($)' : 'Total Amount ($)';
       if (isDebt && !['Debt Payment','Interest Charge'].includes(selectedCategory)) selectedCategory = 'Debt Payment';
@@ -26464,7 +26475,11 @@ function openTransactionModal(requestedEditId = null) {
         const originalId=document.getElementById('tx-refund-original')?.value;
         refundOriginal=(state.transactions||[]).find(t=>String(t.id)===String(originalId));
         if (!refundOriginal || refundOriginal.type!=='Expense' || Number(refundOriginal.amount)<=0 || refundOriginal.refundOfTransactionId || refundOriginal.isReversal || refundOriginal.reversalOfTransactionId) { alert('Choose a valid original expense. Refunds cannot be linked to another refund or reversal.'); return; }
-        if (String(refundOriginal.accountId)!==String(accountId)) { alert('A linked refund must use the same account as its original expense.'); return; }
+        if (refundKind === 'Refund' && String(refundOriginal.accountId)!==String(accountId)) { alert('A merchant refund must use the original expense account.'); return; }
+      if (refundKind === 'Reimbursement') {
+        const receivingAccount=(state.accounts||[]).find(a=>String(a.id)===String(accountId));
+        if (!receivingAccount || receivingAccount.type!=='asset') { alert('Choose the chequing or savings account that received the reimbursement.'); return; }
+      }
         const refundAmountCents=transactionAmountToCents(Math.abs(Number(document.getElementById('tx-amount').value)||0));
         const reversedRefundCents=editId ? getTransactionReversedAmountCents(editId) : 0;
         const remainingCents=getOriginalExpenseRemainingCents(refundOriginal.id,editId);
@@ -26503,7 +26518,7 @@ function openTransactionModal(requestedEditId = null) {
       const desc = (document.getElementById('tx-desc').value || '').trim();
       const enteredVendor = (document.getElementById('tx-vendor')?.value || '').trim();
       const vendor = type === 'Transfer' ? (enteredVendor || 'Account transfer') : applyVendorCleanupRules(enteredVendor);
-      if (type !== 'Transfer') rememberCounterparty(type, vendor);
+      if (type !== 'Transfer') rememberCounterparty(isRefund && refundKind === 'Reimbursement' ? 'Income' : type, vendor);
       const saveCategoryRule = document.getElementById('tx-save-category-rule').checked;
       const categoryRuleScope = document.getElementById('tx-category-rule-scope').value;
       if (!vendor) {
