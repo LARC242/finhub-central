@@ -6087,7 +6087,8 @@ body[data-finhub-theme] .fh-btn-cancel:disabled {
 <div class="bg-white dark:bg-gray-900 p-6 rounded-2xl border border-gray-200 dark:border-gray-800 space-y-4 shadow-sm">
 <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 dark:border-gray-800 pb-3">
 <div><h3 class="text-md font-bold text-indigo-600 dark:text-indigo-400 theme-text"><i class="fa-solid fa-layer-group mr-2"></i>Sinking Funds</h3><p class="text-xs text-gray-400 mt-1">Keep one real bank balance, with separate virtual balances for your savings buckets.</p></div>
-<div class="flex items-center gap-2"><button aria-label="How bucket balances work" class="fh-info-trigger" data-fh-info="bucket-balances" title="How bucket balances work" type="button"><i aria-hidden="true" class="fa-solid fa-circle-info"></i></button><button class="px-3 py-2 text-white rounded-lg text-xs font-semibold theme-bg" onclick="openSinkingBucketModal()" type="button"><i class="fa-solid fa-plus mr-1"></i> Add Bucket</button></div>
+<div class="flex items-center gap-2"><button aria-label="How bucket balances work" class="fh-info-trigger" data-fh-info="bucket-balances" title="How bucket balances work" type="button"><i aria-hidden="true" class="fa-solid fa-circle-info"></i></button><button class="px-3 py-2 text-white rounded-lg text-xs font-semibold theme-bg" onclick="openSinkingBucketModal()" type="button"><i class="fa-solid fa-plus mr-1"></i> Add Bucket</button>
+<button class="px-3 py-2 rounded-lg text-xs font-semibold border border-gray-300 dark:border-gray-700" onclick="openSinkingFundActivityHistory()" type="button"><i class="fa-solid fa-clock-rotate-left mr-1"></i> Activity History</button></div>
 </div>
 <div class="space-y-4" id="sinking-bucket-manager"></div>
 <div class="mt-4 border-t border-gray-200 dark:border-gray-800 pt-4" id="fh-fixed-bill-reserve-schedule">
@@ -7287,6 +7288,28 @@ Bonus" rows="4"></textarea></div>
 <div class="flex gap-2 pt-2"><button class="flex-1 py-2 bg-gray-100 dark:bg-gray-800 rounded-xl text-sm font-semibold fh-btn-cancel fh-modal-secondary-action" onclick="closeSinkingBucketActivityModal()" type="button">Cancel</button><button class="flex-1 py-2 text-white rounded-xl text-sm font-semibold theme-bg" type="submit">Save Activity</button></div>
 </form>
 </div>
+</div>
+<!-- MODAL: CONSOLIDATED SINKING FUND ACTIVITY HISTORY -->
+<div aria-labelledby="sinking-fund-history-title" aria-modal="true" class="fixed inset-0 bg-black/70 flex items-center justify-center p-3 hidden z-[85]" id="sinking-fund-history-modal" role="dialog">
+  <div class="w-full max-w-5xl max-h-[92vh] overflow-hidden flex flex-col fh-modal-surface">
+    <div class="flex items-start justify-between gap-3 p-4 border-b border-gray-200 dark:border-gray-800">
+      <div><h3 class="text-lg font-bold" id="sinking-fund-history-title">Sinking Fund Activity History</h3><p class="text-xs text-gray-500 mt-1">A combined record of allocations, releases and transfers across all buckets.</p></div>
+      <button type="button" class="px-3 py-2 rounded-lg fh-btn-cancel" onclick="closeSinkingFundActivityHistory()" aria-label="Close activity history">Close</button>
+    </div>
+    <div class="p-4 space-y-3 overflow-y-auto">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+        <label class="text-xs font-semibold">Bucket<select id="sfb-history-bucket" onchange="renderSinkingFundActivityHistory()" class="mt-1 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent p-2 text-sm"><option value="">All buckets</option></select></label>
+        <label class="text-xs font-semibold">Activity<select id="sfb-history-type" onchange="renderSinkingFundActivityHistory()" class="mt-1 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent p-2 text-sm"><option value="">All activity</option><option value="allocation">Allocations</option><option value="release">Releases</option><option value="transfer">Transfers</option></select></label>
+        <label class="text-xs font-semibold">From date<input id="sfb-history-from" type="date" onchange="renderSinkingFundActivityHistory()" class="mt-1 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent p-2 text-sm"/></label>
+        <label class="text-xs font-semibold">To date<input id="sfb-history-to" type="date" onchange="renderSinkingFundActivityHistory()" class="mt-1 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent p-2 text-sm"/></label>
+      </div>
+      <div class="flex justify-between items-center gap-2"><p class="text-xs text-gray-500" id="sfb-history-count" aria-live="polite"></p><button type="button" class="text-xs underline" onclick="clearSinkingFundActivityHistoryFilters()">Clear filters</button></div>
+      <div class="overflow-x-auto border border-gray-200 dark:border-gray-800 rounded-xl">
+        <table class="w-full text-sm min-w-[720px]"><thead class="bg-gray-50 dark:bg-gray-900"><tr class="text-left"><th class="p-3">Date</th><th class="p-3">Bucket</th><th class="p-3">Activity</th><th class="p-3 text-right">Amount</th><th class="p-3 text-right">Bucket balance after</th><th class="p-3">Note</th><th class="p-3">Action</th></tr></thead><tbody id="sfb-history-rows"><tr><td colspan="7" class="p-4 text-center text-gray-500">No activity recorded yet.</td></tr></tbody></table>
+      </div>
+      <p class="text-[11px] text-gray-500">Bucket balances are virtual earmarks. Editing an allocation or release changes the bucket ledger only; it does not change bank transactions or account balances. Transfers are shown on both the sending and receiving bucket records.</p>
+    </div>
+  </div>
 </div>
 <!-- MODAL: ADD / EDIT TRANSACTION WITH OPTIONAL DROPDOWNS -->
 <div aria-labelledby="tx-modal-title" aria-modal="true" class="fixed inset-0 bg-black/70 flex items-center justify-center p-4 hidden z-50" id="transaction-modal" role="dialog">
@@ -12482,6 +12505,83 @@ ${acc.name}`);
       // the bucket balance through linkedBucketId instead of incrementing these fields.
       saveData(); closeSinkingBucketActivityModal(); renderZbbPlanner();
     }
+    function openSinkingFundActivityHistory() {
+      const modal = document.getElementById('sinking-fund-history-modal');
+      const select = document.getElementById('sfb-history-bucket');
+      if (!modal || !select) return;
+      const buckets = sinkingBucketLedger().buckets || [];
+      const current = select.value;
+      select.innerHTML = '<option value="">All buckets</option>' + buckets.map(bucket => `<option value="${escapeHtml(String(bucket.id))}">${escapeHtml(bucket.name || 'Unnamed bucket')}</option>`).join('');
+      if (buckets.some(bucket => String(bucket.id) === current)) select.value = current;
+      modal.classList.remove('hidden');
+      renderSinkingFundActivityHistory();
+    }
+    function closeSinkingFundActivityHistory() {
+      document.getElementById('sinking-fund-history-modal')?.classList.add('hidden');
+    }
+    function clearSinkingFundActivityHistoryFilters() {
+      ['sfb-history-bucket','sfb-history-type','sfb-history-from','sfb-history-to'].forEach(id => {
+        const el = document.getElementById(id); if (el) el.value = '';
+      });
+      renderSinkingFundActivityHistory();
+    }
+    function renderSinkingFundActivityHistory() {
+      const ledger = sinkingBucketLedger();
+      const bucketFilter = document.getElementById('sfb-history-bucket')?.value || '';
+      const typeFilter = document.getElementById('sfb-history-type')?.value || '';
+      const from = document.getElementById('sfb-history-from')?.value || '';
+      const to = document.getElementById('sfb-history-to')?.value || '';
+      const all = [];
+      (ledger.buckets || []).forEach(bucket => {
+        const history = Array.isArray(bucket.history) ? bucket.history : [];
+        const net = history.reduce((sum, entry) => {
+          const amount = Math.round((Number(entry.amount) || 0) * 100);
+          if (entry.type === 'allocation' || entry.type === 'transfer-in') return sum + amount;
+          if (entry.type === 'release' || entry.type === 'transfer-out') return sum - amount;
+          return sum;
+        }, 0);
+        let running = Math.round((Number(bucket.balance) || 0) * 100) - net;
+        history.slice().sort((a,b) => String(a.date || '').localeCompare(String(b.date || '')) || String(a.id || '').localeCompare(String(b.id || ''))).forEach(entry => {
+          const amount = Math.round((Number(entry.amount) || 0) * 100);
+          if (entry.type === 'allocation' || entry.type === 'transfer-in') running += amount;
+          if (entry.type === 'release' || entry.type === 'transfer-out') running -= amount;
+          all.push({bucket, entry, balanceAfter: running / 100});
+        });
+      });
+      const filtered = all.filter(row => {
+        const type = String(row.entry.type || '');
+        const group = type.startsWith('transfer-') ? 'transfer' : type;
+        return (!bucketFilter || String(row.bucket.id) === bucketFilter) &&
+          (!typeFilter || group === typeFilter) &&
+          (!from || String(row.entry.date || '') >= from) &&
+          (!to || String(row.entry.date || '') <= to);
+      }).sort((a,b) => String(b.entry.date || '').localeCompare(String(a.entry.date || '')) || String(b.entry.id || '').localeCompare(String(a.entry.id || '')));
+      const tbody = document.getElementById('sfb-history-rows');
+      const count = document.getElementById('sfb-history-count');
+      if (count) count.textContent = `${filtered.length} entr${filtered.length === 1 ? 'y' : 'ies'} shown · ${all.length} total`;
+      if (!tbody) return;
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-gray-500">No activity matches these filters.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = filtered.map(({bucket,entry,balanceAfter}) => {
+        const type = String(entry.type || '');
+        const label = type === 'allocation' ? 'Allocation' : type === 'release' ? 'Release' : type === 'transfer-in' ? 'Transfer in' : type === 'transfer-out' ? 'Transfer out' : type;
+        const signed = type === 'allocation' || type === 'transfer-in' ? '+' : '-';
+        const editable = type === 'allocation' || type === 'release';
+        const note = entry.note || entry.otherBucketName || '—';
+        return `<tr class="border-t border-gray-200 dark:border-gray-800">
+          <td class="p-3 whitespace-nowrap">${escapeHtml(entry.date || '—')}</td>
+          <td class="p-3 font-semibold">${escapeHtml(bucket.name || 'Unnamed bucket')}</td>
+          <td class="p-3 whitespace-nowrap">${escapeHtml(label)}</td>
+          <td class="p-3 text-right accounting-num whitespace-nowrap">${signed}${formatFinancial(Number(entry.amount) || 0)}</td>
+          <td class="p-3 text-right accounting-num whitespace-nowrap">${formatFinancial(balanceAfter)}</td>
+          <td class="p-3 min-w-[150px]">${escapeHtml(note)}</td>
+          <td class="p-3">${editable ? `<button type="button" class="text-xs underline font-semibold" onclick="openSinkingBucketActivityEdit('${escapeHtml(String(bucket.id))}','${escapeHtml(String(entry.id))}')">Edit</button>` : '<span class="text-xs text-gray-400">—</span>'}</td>
+        </tr>`;
+      }).join('');
+    }
+
     function deleteSinkingBucketFromEditor() {
       const bucketId = document.getElementById('sinking-bucket-edit-id')?.value;
       if (!bucketId) return;
