@@ -62,6 +62,8 @@ The tables below describe fields observed in the source or required by the propo
 | `debtPrincipalAmount`, `debtInterestAmount` | currency | Observed | Split payment; principal affects liability, interest does not |
 | `calendarBillId`, `paymentTransactionIds[]` (on Calendar) | FK links | Observed | Scheduled payment link; maintain reciprocal consistency |
 | `refundOfTransactionId`, `reversalOfTransactionId`, `isReversal` | transaction FK/boolean | Observed | Refund/reversal lineage; validate no self-link or invalid reversal chain |
+| `refundKind` | enum/string | Observed on linked expense offsets; optional for legacy | `Refund` (merchant) or `Reimbursement` (person); older records may contain the combined legacy label. Both use the same linked-expense offset and partial-capacity rules |
+| `reimbursementExpectedCents` | integer cents | New optional field on original expense | Total expected from other people across partial reimbursements; received reimbursement offsets are summed separately and outstanding = expected − net received. Not a cash posting or income |
 | `statementMatchId`, `statementMatchGroupId`, `transferStatementMatches[]` | reconciliation links | Observed | Preserve per-account transfer match sides and group links |
 | `statementMatchNeedsReview`, `reconciledAt` | boolean/timestamp | Observed | Exception and reconciliation state |
 | `splits[]`, tax/household extensions | structured records | Observed where present | Preserve component-level reporting and attribution without flattening |
