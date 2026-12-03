@@ -7334,11 +7334,11 @@ Bonus" rows="4"></textarea></div>
 <label class="block text-xs font-semibold text-gray-500">Transaction Type</label>
 <div class="flex flex-wrap gap-1.5" id="tx-type-cards">
 <button class="tx-kind-card" data-tx-kind="Expense" onclick="selectTransactionKind('Expense')" type="button"><i class="fa-solid fa-cart-shopping"></i><span>Expense</span></button>
-<button class="tx-kind-card" data-tx-kind="Income" onclick="selectTransactionKind('Income')" type="button"><i class="fa-solid fa-arrow-down-to-line"></i><span>Income</span></button>
+<button class="tx-kind-card" data-tx-kind="Income" onclick="selectTransactionKind('Income')" type="button"><i class="fa-solid fa-dollar-sign" aria-hidden="true"></i><span>Income</span></button>
 <button class="tx-kind-card" data-tx-kind="Debt" onclick="selectTransactionKind('Debt')" type="button"><i class="fa-solid fa-credit-card"></i><span>Debt</span></button>
 <button class="tx-kind-card" data-tx-kind="Transfer" onclick="selectTransactionKind('Transfer')" type="button"><i class="fa-solid fa-right-left"></i><span>Transfer</span></button>
-<button aria-controls="tx-refund-link-fields" aria-expanded="false" aria-label="Add refund / reimbursement link" class="tx-kind-card inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-teal-700 dark:text-teal-300" data-tx-kind="Refund" id="tx-refund-trigger" onclick="toggleRefundEntryFields(true)" title="Add refund / reimbursement link" type="button">
-<i aria-hidden="true" class="fa-solid fa-rotate-left text-[10px]"></i><span>Refund / Reimbursement</span>
+<button aria-controls="tx-refund-link-fields" aria-expanded="false" aria-label="Add refund or reimbursement" class="tx-kind-card inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-teal-700 dark:text-teal-300" data-tx-kind="Refund" id="tx-refund-trigger" onclick="toggleRefundEntryFields(true)" title="Add refund or reimbursement" type="button">
+<i aria-hidden="true" class="fa-solid fa-rotate-left text-[10px]"></i><span>Refund</span>
 </button>
 </div>
 <select aria-hidden="true" class="hidden" id="tx-type" onchange="updateTransactionTypeFields()" tabindex="-1"></select>
