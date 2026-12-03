@@ -25628,7 +25628,7 @@ No payment links or balance changes were retained.`);
       const isReimbursement = selectedType === 'Expense' && !!document.getElementById('tx-is-refund')?.checked && document.getElementById('tx-refund-kind')?.value === 'Reimbursement';
       if (vendorLabel) vendorLabel.innerHTML = isDebt ? 'Creditor <span class="text-rose-500">*</span>' : (isIncome || isReimbursement) ? 'Payer <span class="text-rose-500">*</span>' : 'Vendor <span class="text-rose-500">*</span>';
       if (vendorInput) vendorInput.placeholder = isDebt ? 'e.g. RBC, TD, MBNA' : (isIncome || isReimbursement) ? 'e.g. Employer, partner, friend' : 'e.g. Costco';
-      renderCounterpartyOptions('tx-vendor', 'tx-counterparty-options', selectedType);
+      renderCounterpartyOptions('tx-vendor', 'tx-counterparty-options', isReimbursement ? 'Income' : selectedType);
       if (amountLabel) amountLabel.textContent = isDebt ? 'Payment Amount ($)' : 'Total Amount ($)';
       if (isDebt && !['Debt Payment','Interest Charge'].includes(selectedCategory)) selectedCategory = 'Debt Payment';
       if (!isDebt && selectedCategory === 'Debt Payment' || !isDebt && selectedCategory === 'Interest Charge') selectedCategory = '';
