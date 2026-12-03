@@ -26507,7 +26507,7 @@ function openTransactionModal(requestedEditId = null) {
             }
           }
         } else {
-          const newTransaction = { id: generateUniqueTransactionId('tx'), date, desc, vendor, type, category, subcategory, amount: transactionAmount, accountId, source: 'manual-entry', ...(isRefund ? { refundOfTransactionId: String(refundOriginal.id), refundKind: 'Refund/Reimbursement', refundOriginalCategory: refundOriginal.category || '' } : {}), ...(relatedDebtAccountId ? { debtAccountId: relatedDebtAccountId } : {}) };
+          const newTransaction = { id: generateUniqueTransactionId('tx'), date, desc, vendor, type, category, subcategory, amount: transactionAmount, accountId, source: 'manual-entry', ...(isRefund ? { refundOfTransactionId: String(refundOriginal.id), refundKind, refundOriginalCategory: refundOriginal.category || '' } : {}), ...(relatedDebtAccountId ? { debtAccountId: relatedDebtAccountId } : {}) };
           state.transactions.unshift(newTransaction);
           applyTransactionBalanceEffect(newTransaction, 1);
         }
