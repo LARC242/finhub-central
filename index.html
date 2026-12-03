@@ -7329,6 +7329,7 @@ Bonus" rows="4"></textarea></div>
 <input aria-label="Treat this transaction as a refund or reimbursement" class="sr-only" id="tx-is-refund" onchange="toggleRefundEntryFields()" type="checkbox"/>
 <div class="hidden mt-2 rounded-lg border border-teal-300 dark:border-teal-800 bg-teal-50 dark:bg-teal-950/30 p-3 space-y-2" id="tx-refund-link-fields">
 <p class="text-[10px] text-gray-600 dark:text-gray-300">Link this deposit to the original expense. It will offset that category rather than count as ordinary income.</p>
+<div><label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1" for="tx-refund-kind">Transaction type</label><select class="w-full bg-white dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-lg px-3 py-2 text-sm" id="tx-refund-kind"><option value="Refund">Refund (merchant)</option><option value="Reimbursement">Reimbursement (person)</option></select><p class="text-[10px] text-gray-500 dark:text-gray-400 mt-1">Choose Refund when the merchant returns the money, or Reimbursement when another person pays you back.</p></div>
 <input class="w-full bg-white dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-lg px-3 py-2 text-sm" id="tx-refund-search" oninput="populateRefundOriginalOptions()" placeholder="Find original expense by vendor, category, amount or date…" type="search"/>
 <select aria-hidden="true" class="sr-only" id="tx-refund-original" onchange="applyRefundOriginalSelection()" tabindex="-1"><option value="">Choose original expense</option></select>
 <div class="w-full overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800" id="tx-refund-table-wrap">
@@ -11223,7 +11224,7 @@ Bonus" rows="4"></textarea></div>
             let change = transactionBalanceDeltaForAccount(t, acc);
             let type = isExternalTransferIn ? 'Transfer In' : (t.type || 'Transaction');
             if (t.type === 'Transfer' && t.transferToAccountId) type = 'Transfer Out';
-            if (t.type === 'Expense' && amount < 0) type = t.refundOfTransactionId ? 'Refund / reimbursement' : 'Refund / credit';
+            if (t.type === 'Expense' && amount < 0) type = t.refundOfTransactionId ? (t.refundKind === 'Reimbursement' ? 'Reimbursement' : 'Refund') : 'Refund / credit';
             entries.push({ id: t.id, transactionId: String(t.id), date: t.type==='Transfer' && t.transferToAccountId ? (statementTransactionDateForAccount(t,acc.id) || t.date || '') : (t.date || ''), vendor: t.vendor || '', description: t.desc || (t.vendor ? '' : 'Transaction'), type, change, reconciled: statementTransactionReconciledForAccount(t,acc.id) && !t.statementMatchNeedsReview, matchNeedsReview: !!t.statementMatchNeedsReview });
           } else if (t.type === 'Transfer' && t.transferToAccountId === acc.id) {
             const amount = Number(t.amount) || 0;
@@ -20222,7 +20223,7 @@ No payment links or balance changes were retained.`);
       if (key === 'date') return formatDateMDY(t.date);
       if (key === 'vendor') return t.vendor || '(No vendor)';
       if (key === 'desc') return t.desc || '(No description)';
-      if (key === 'type') return (t.type === 'Expense' && Number(t.amount) < 0 && t.refundOfTransactionId) ? 'Refund / reimbursement' : (t.type === 'Income' ? '$ Income' : displayFinHubTransactionType(t.type));
+      if (key === 'type') return (t.type === 'Expense' && Number(t.amount) < 0 && t.refundOfTransactionId) ? (t.refundKind === 'Reimbursement' ? 'Reimbursement' : 'Refund') : (t.type === 'Income' ? '$ Income' : displayFinHubTransactionType(t.type));
       if (key === 'category') return t.category || '(Uncategorized)';
       if (key === 'subcategory') return t.subcategory || '(No subcategory)';
       if (key === 'account') return acc ? acc.name : '(No account)';
@@ -20929,7 +20930,7 @@ No payment links or balance changes were retained.`);
               <td data-label="Date" class="px-3 py-1.5"><div class="flex items-center gap-2"><input type="checkbox" class="ledger-row-select accent-indigo-600" data-id="${t.id}" ${selectedLedgerIds.has(String(t.id))?'checked':''} onclick="event.stopPropagation()" onchange="toggleLedgerTransactionSelection('${t.id}',this.checked)" aria-label="Select transaction dated ${formatDateMDY(t.date)}"><span>${formatDateMDY(t.date)}</span></div></td>
               <td data-label="Vendor" class="px-3 py-1.5"><a href="#" class="text-indigo-600 dark:text-indigo-300 hover:underline" onclick="event.preventDefault();event.stopPropagation();openLedgerTransaction('${escapeHtml(String(t.id))}')">${escapeHtml(t.vendor || 'Vendor not recorded')}</a></td>
               <td data-label="Description" class="px-3 py-1.5">${escapeHtml(t.desc || '—')}</td>
-              <td data-label="Type" class="px-3 py-1.5"><span class="px-2 py-0.5 rounded text-[10px] bg-gray-100 dark:bg-gray-800">${t.type === 'Transfer' ? 'Internal Transfer' : (t.type === 'Expense' && Number(t.amount) < 0 && t.refundOfTransactionId ? 'Refund' : (t.type === 'Income' ? '&#36; Income' : displayFinHubTransactionType(t.type)))}</span></td>
+              <td data-label="Type" class="px-3 py-1.5"><span class="px-2 py-0.5 rounded text-[10px] bg-gray-100 dark:bg-gray-800">${t.type === 'Transfer' ? 'Internal Transfer' : (t.type === 'Expense' && Number(t.amount) < 0 && t.refundOfTransactionId ? (t.refundKind === 'Reimbursement' ? 'Reimbursement' : 'Refund') : (t.type === 'Income' ? '&#36; Income' : displayFinHubTransactionType(t.type)))}</span></td>
               <td data-label="Category" class="px-3 py-1.5">${t.type === 'Expense' && Array.isArray(t.splits) && t.splits.length ? `<details class="split-allocation-breakdown inline-block" onclick="event.stopPropagation()"><summary class="cursor-pointer inline-flex items-center rounded-md px-2 py-1 text-[10px] font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 /20">Split</summary><div class="absolute z-30 mt-1 min-w-56 max-w-72 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-xl p-3 space-y-2" onclick="event.stopPropagation()"><div class="text-[10px] font-bold text-gray-500 uppercase tracking-wide">Category allocation</div>${t.splits.map(a => `<div class="flex justify-between gap-4 text-xs"><span class="min-w-0 font-semibold">${escapeHtml(a.category || 'Uncategorized')}</span><strong class="accounting-num whitespace-nowrap">${formatFinancial((Number(a.amountCents)||0)/100)}</strong></div>`).join('')}<div class="border-t border-gray-200 dark:border-gray-700 pt-2 flex justify-between text-xs font-bold"><span>Total allocated</span><span>${formatFinancial(t.amount)}</span></div></div></details>` : (t.category || '-')}</td>
               <td data-label="Subcategory" class="px-3 py-1.5">${t.type === 'Expense' && Array.isArray(t.splits) && t.splits.length ? `<details class="split-allocation-breakdown inline-block" onclick="event.stopPropagation()"><summary class="cursor-pointer inline-flex items-center rounded-md px-2 py-1 text-[10px] font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300">Split</summary><div class="absolute z-30 mt-1 min-w-56 max-w-72 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-xl p-3 space-y-2" onclick="event.stopPropagation()"><div class="text-[10px] font-bold text-gray-500 uppercase tracking-wide">Subcategory allocation</div>${t.splits.map(a => `<div class="flex justify-between gap-4 text-xs"><span class="min-w-0">${escapeHtml(a.subcategory || 'No subcategory')}</span><strong class="accounting-num whitespace-nowrap">${formatFinancial((Number(a.amountCents)||0)/100)}</strong></div>`).join('')}<div class="border-t border-gray-200 dark:border-gray-700 pt-2 flex justify-between text-xs font-bold"><span>Total allocated</span><span>${formatFinancial(t.amount)}</span></div></div></details>` : (t.subcategory || '-')}</td>
               <td data-label="Account" class="px-3 py-1.5">${acc ? (t.transferToAccountId ? `${acc.name} → ${(state.accounts.find(a=>a.id===t.transferToAccountId)||{}).name||'Account'}` : acc.name) : '-'}</td>
@@ -25850,6 +25851,7 @@ function openTransactionModal(requestedEditId = null) {
           document.getElementById('tx-subcategory').value = tx.subcategory || '';
           document.getElementById('tx-amount').value = tx.refundOfTransactionId ? Math.abs(Number(tx.amount)||0) : tx.amount;
           document.getElementById('tx-is-refund').checked = !!tx.refundOfTransactionId;
+          document.getElementById('tx-refund-kind').value = tx.refundKind === 'Reimbursement' ? 'Reimbursement' : 'Refund';
           document.getElementById('tx-refund-search').value = '';
           document.getElementById('tx-account').value = tx.accountId;
           document.getElementById('tx-related-debt').value = tx.debtAccountId || '';
@@ -25884,6 +25886,7 @@ function openTransactionModal(requestedEditId = null) {
         document.getElementById('tx-date').value = new Date().toISOString().split('T')[0];
         document.getElementById('tx-vendor').value = '';
         document.getElementById('tx-is-refund').checked = false;
+        document.getElementById('tx-refund-kind').value = 'Refund';
         document.getElementById('tx-refund-link-fields')?.classList.add('hidden');
         document.getElementById('tx-refund-search').value = '';
         document.getElementById('tx-refund-original').innerHTML='<option value="">Choose original expense</option>';
@@ -26290,6 +26293,7 @@ function openTransactionModal(requestedEditId = null) {
       const selectedCategory = document.getElementById('tx-category').value;
       let type = internalTransactionType(visibleType, selectedCategory);
       const isRefund = !!document.getElementById('tx-is-refund')?.checked;
+      const refundKind = document.getElementById('tx-refund-kind')?.value === 'Reimbursement' ? 'Reimbursement' : 'Refund';
       let refundOriginal = null;
       if (isRefund) {
         const originalId=document.getElementById('tx-refund-original')?.value;
@@ -26477,7 +26481,7 @@ function openTransactionModal(requestedEditId = null) {
             if (oldDebtAccount) applyDebtPrincipalBalanceEffect(oldDebtAccount, Number(oldT.debtPrincipalAmount ?? linkedBeforeEdit?.principalAmount ?? oldT.amount) || 0, 'restore', oldT.debtBalanceSignBefore ?? linkedBeforeEdit?.debtBalanceSignBefore);
             if (loggedDebtAccount) applyDebtPrincipalBalanceEffect(loggedDebtAccount, Number(oldT.debtPrincipalAmount ?? linkedDebtPayment.principalAmount ?? oldT.amount) || 0, 'restore', linkedDebtPayment.debtBalanceSignBefore ?? oldT.debtBalanceSignBefore);
             applyTransactionBalanceEffect(oldT, -1);
-            const updatedT = { ...oldT, id: editId, date, desc, vendor, type, category, subcategory, amount: transactionAmount, accountId, source: oldT.source || 'manual-entry', ...(oldT.statementDescription ? { statementDescription: oldT.statementDescription } : {}), ...(isRefund ? { refundOfTransactionId: String(refundOriginal.id), refundKind: 'Refund/Reimbursement', refundOriginalCategory: refundOriginal.category || '' } : {}), ...(oldT.debtPaymentId || oldT.calendarBillId ? {} : { debtAccountId: relatedDebtAccountId || undefined }) };
+            const updatedT = { ...oldT, id: editId, date, desc, vendor, type, category, subcategory, amount: transactionAmount, accountId, source: oldT.source || 'manual-entry', ...(oldT.statementDescription ? { statementDescription: oldT.statementDescription } : {}), ...(isRefund ? { refundOfTransactionId: String(refundOriginal.id), refundKind, refundOriginalCategory: refundOriginal.category || '' } : {}), ...(oldT.debtPaymentId || oldT.calendarBillId ? {} : { debtAccountId: relatedDebtAccountId || undefined }) };
             delete updatedT.splits;
             if (!isRefund) { delete updatedT.refundOfTransactionId; delete updatedT.refundKind; delete updatedT.refundOriginalCategory; }
             if (transactionNeedsStatementReview(oldT, updatedT)) updatedT.statementMatchNeedsReview = true;
