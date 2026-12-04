@@ -6327,9 +6327,12 @@ body[data-theme="dark"][data-finhub-theme] #recurrence-delete-choice-modal .fh-r
 <section class="tab-content hidden space-y-6" id="tab-debt">
 <div class="fh-page-header flex flex-col md:flex-row md:items-end justify-between gap-3">
 <div class="fh-page-header-copy"><h2 class="fh-page-header-title fh-page-title">Debt Overview</h2><p class="fh-page-header-description fh-page-blurb">Your current balances, payment activity and progress toward becoming debt-free.</p></div>
-<label class="fh-page-header-control">Debt account
+<div class="flex flex-row flex-nowrap items-end justify-end gap-3 shrink-0">
+<button class="fh-action-button fh-action-button-primary whitespace-nowrap" onclick="openInterestChargeModal()" type="button" title="Record interest added directly to a debt balance"><i aria-hidden="true" class="fa-solid fa-percent"></i> Record Interest Charge</button>
+<label class="fh-page-header-control min-w-[190px]">Debt account
       <select class="fh-page-header-select" id="debt-report-account" onchange="renderDebtReporting()"><option value="all">All Debts</option></select>
 </label>
+</div>
 </div>
 <div class="fh-summary-grid grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3" id="debt-report-summary">
 <div class="fh-summary-card"><div class="fh-summary-card-label">Total Debt Outstanding</div><div class="fh-summary-card-value fh-status-expense accounting-num" id="debt-report-total">$ —</div><div class="fh-summary-card-note">Current liability balances</div></div>
@@ -6992,7 +6995,7 @@ Bonus" rows="4"></textarea></div>
 </div>
 <!-- MODAL: ADD/EDIT TRANSACTION TYPE -->
 <div aria-labelledby="type-modal-accessible-title" aria-modal="true" class="fixed inset-0 bg-black/70 flex items-center justify-center p-4 hidden z-50" id="type-modal" role="dialog">
-<div class="dark:border-gray-800 w-full max-w-md space-y-4 fh-modal-surface">
+<div class="dark:border-gray-800 w-full max-w-md space-y-4 rounded-2xl border shadow-xl fh-modal-surface" style="padding:24px !important; box-sizing:border-box;">
 <h3 class="text-lg font-bold" id="type-modal-accessible-title">Manage Transaction Type</h3>
 <form class="space-y-3" id="type-form" onsubmit="saveTransactionType(event)">
 <input id="type-edit-index" type="hidden" value="-1"/>
@@ -7501,9 +7504,9 @@ Bonus" rows="4"></textarea></div>
 </div>
 <!-- MODAL: ADD / EDIT INTEREST CHARGE -->
 <div aria-labelledby="interest-charge-modal-title" aria-modal="true" class="fixed inset-0 bg-black/70 flex items-center justify-center p-4 hidden z-[75]" id="interest-charge-modal" role="dialog">
-<div class="dark:border-gray-800 w-full max-w-md space-y-4 fh-modal-surface">
+<div class="dark:border-gray-800 w-full max-w-md space-y-4 fh-modal-surface" style="padding:28px !important; box-sizing:border-box;">
 <div class="flex items-start justify-between gap-3">
-<div><h3 class="text-lg font-bold" id="interest-charge-modal-title">Record Interest Charge</h3><p class="text-xs text-gray-500 mt-1">Use this when interest is added directly to the debt balance, rather than withdrawn from chequing.</p></div>
+<div><div class="flex items-center gap-2"><h3 class="text-lg font-bold" id="interest-charge-modal-title">Record Interest Charge</h3><button aria-label="About recording an interest charge" class="fh-info-trigger" data-fh-info="interest-charge-explainer" title="About recording an interest charge" type="button"><i aria-hidden="true" class="fa-solid fa-circle-info"></i></button></div></div>
 <button aria-label="Close" class="text-gray-400 dark:" onclick="closeInterestChargeModal()" type="button"><i class="fa-solid fa-xmark"></i></button>
 </div>
 <form class="space-y-3" id="interest-charge-form" onsubmit="saveInterestCharge(event)">
@@ -7514,9 +7517,6 @@ Bonus" rows="4"></textarea></div>
 <div><label class="block text-xs font-semibold text-gray-500 mb-1">Interest amount ($)</label><input class="w-full bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl px-3 py-2 text-sm" id="interest-charge-amount" min="0.01" required="" step="0.01" type="number"/></div>
 </div>
 <div><label class="block text-xs font-semibold text-gray-500 mb-1">Description</label><input class="w-full bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl px-3 py-2 text-sm" id="interest-charge-description" required="" type="text" value="Monthly interest charge"/></div>
-<div class="rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 p-3 text-[11px] text-rose-800 dark:text-rose-200">
-          This increases the selected liability and records an interest expense. It does not change any chequing or savings account.
-        </div>
 <div class="flex gap-2"><button class="flex-1 py-2 bg-gray-100 dark:bg-gray-800 rounded-xl text-sm font-semibold fh-btn-cancel fh-modal-secondary-action" onclick="closeInterestChargeModal()" type="button">Cancel</button><button class="flex-1 py-2 text-white rounded-xl text-sm font-semibold" type="submit">Save</button></div>
 </form>
 </div>
@@ -33192,6 +33192,7 @@ body[data-finhub-theme] .fh-content-card-header {
 <script id="fh-info-popover-foundation-script">
 (function(){
   const INFO={
+    'interest-charge-explainer':{title:'How an interest charge is recorded',body:'Use this when interest is added directly to the debt balance rather than withdrawn from chequing. The charge increases the selected debt liability and records an interest expense. It does not change any chequing or savings account.'},
     'opening-balance':{title:'Opening balance',body:"This is the account balance at the start of its recorded activity. Saving a change adjusts the current account balance by the same difference; it does not create a transaction."},
     'calendar-amount-behavior':{title:'Amount behaviour',body:'Fixed amount: the scheduled amount carries forward unchanged to each occurrence. Variable amount: each occurrence keeps its own amount; enter or confirm the amount for each new bill. Updating one occurrence does not rewrite earlier occurrences or payments.'},
     'calendar-future-occurrences':{title:'Apply changes to future unpaid occurrences',body:'When selected, changes to the amount, vendor or creditor, and description apply to this occurrence and later unpaid occurrences. Earlier dates and occurrences with payment or receipt history remain unchanged.'},
