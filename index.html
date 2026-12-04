@@ -7425,7 +7425,12 @@ Bonus" rows="4"></textarea></div>
 <input aria-label="Treat this transaction as a refund or reimbursement" class="sr-only" id="tx-is-refund" onchange="toggleRefundEntryFields()" type="checkbox"/>
 <div class="hidden mt-2 rounded-lg border border-teal-300 dark:border-teal-800 bg-teal-50 dark:bg-teal-950/30 p-3 space-y-2" id="tx-refund-link-fields">
 <p class="text-[10px] text-gray-600 dark:text-gray-300">Link this deposit to the original expense. It will offset that category rather than count as ordinary income.</p>
-<div id="tx-refund-kind-wrap" style="display:block!important;visibility:visible!important;margin:10px 0;padding:10px;border:1px solid #0d9488;border-radius:10px;background:rgba(13,148,136,.10)!important"><label class="block text-xs font-semibold mb-1" style="display:block!important;color:inherit" for="tx-refund-kind">Refund type — choose one</label><select id="tx-refund-kind" style="display:block!important;visibility:visible!important;width:100%!important;min-height:42px!important;padding:8px 12px!important;border:1px solid #0d9488!important;border-radius:8px!important;background:#ffffff!important;color:#172033!important;font-size:14px!important"><option value="Refund">Refund — money returned by the merchant</option><option value="Reimbursement">Reimbursement — money paid back by a person</option></select><p class="text-[10px] mt-1" style="display:block!important;visibility:visible!important;color:inherit">This determines how the linked deposit is labelled. It will still offset the original expense, not count as income.</p></div>
+<div id="tx-refund-kind-wrap" style="display:block!important;visibility:visible!important;margin:10px 0;padding:10px;border:1px solid #0d9488;border-radius:10px;background:rgba(13,148,136,.10)!important"><label class="block text-xs font-semibold mb-1" style="display:block!important;color:inherit" for="tx-refund-kind">Refund type — choose one</label><select id="tx-refund-kind" onchange="handleRefundKindChange()" style="display:block!important;visibility:visible!important;width:100%!important;min-height:42px!important;padding:8px 12px!important;border:1px solid #0d9488!important;border-radius:8px!important;background:#ffffff!important;color:#172033!important;font-size:14px!important"><option value="Refund">Refund — money returned by the merchant</option><option value="Reimbursement">Reimbursement — money paid back by a person</option></select><p class="text-[10px] mt-1" style="display:block!important;visibility:visible!important;color:inherit">This determines how the linked deposit is labelled. It will still offset the original expense, not count as income.</p></div>
+<div id="tx-reimbursement-deposit-wrap" class="hidden mt-2">
+<label class="block text-xs font-semibold mb-1" for="tx-reimbursement-deposit-account">Deposit reimbursement into</label>
+<select id="tx-reimbursement-deposit-account" class="fh-standard-control w-full bg-white dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-lg px-3 py-2 text-sm" onchange="syncReimbursementDepositAccount()"></select>
+<p class="text-[10px] text-gray-600 dark:text-gray-300 mt-1">Choose the account that actually receives the reimbursement. It does not have to be the account used for the original expense.</p>
+</div>
 <input class="w-full bg-white dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-lg px-3 py-2 text-sm" id="tx-refund-search" oninput="populateRefundOriginalOptions()" placeholder="Find original expense by vendor, category, amount or date…" type="search"/>
 <select aria-hidden="true" class="sr-only" id="tx-refund-original" onchange="applyRefundOriginalSelection()" tabindex="-1"><option value="">Choose original expense</option></select>
 <div class="w-full overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800" id="tx-refund-table-wrap">
@@ -25611,6 +25616,8 @@ No payment links or balance changes were retained.`);
       const trigger=document.getElementById('tx-refund-trigger');
       if(trigger){ trigger.setAttribute('aria-expanded', enabled ? 'true' : 'false'); trigger.classList.toggle('bg-teal-100',enabled); trigger.classList.toggle('dark:bg-teal-950',enabled); trigger.classList.toggle('ring-2',enabled); trigger.classList.toggle('ring-teal-400',enabled); }
       if (enabled) {
+        populateReimbursementDepositAccounts(document.getElementById('tx-account')?.value||state.lastUsedAccountId||'');
+        updateRefundDepositAccountVisibility();
         const typeSelect = document.getElementById('tx-type');
         if (typeSelect && typeSelect.value !== 'Expense') { typeSelect.value = 'Expense'; refreshTransactionBucketOptions(''); updateTransactionTypeFields(); }
         populateRefundOriginalOptions();
@@ -25626,6 +25633,46 @@ No payment links or balance changes were retained.`);
     function getRefundedAmountForOriginal(id, excludeId='') {
       return getNetRefundedAmountForOriginalCents(id, excludeId) / 100;
     }
+    function populateReimbursementDepositAccounts(preferredAccountId='') {
+      const select=document.getElementById('tx-reimbursement-deposit-account');
+      if(!select) return;
+      const eligible=(state.accounts||[]).filter(a=>a.type==='asset'&&!a.archived);
+      const preferred=String(preferredAccountId||'');
+      select.innerHTML=eligible.map(a=>`<option value="${escapeHtml(String(a.id))}">${escapeHtml(a.name||'Account')}</option>`).join('');
+      if(preferred && eligible.some(a=>String(a.id)===preferred)) select.value=preferred;
+      else if(eligible.length) select.value=String(eligible[0].id);
+      select.disabled=eligible.length===0;
+      if(!eligible.length) select.innerHTML='<option value="">No active chequing or savings accounts available</option>';
+    }
+    function updateRefundDepositAccountVisibility() {
+      const kind=document.getElementById('tx-refund-kind')?.value||'Refund';
+      const wrap=document.getElementById('tx-reimbursement-deposit-wrap');
+      if(wrap) wrap.classList.toggle('hidden',kind!=='Reimbursement');
+      if(kind==='Reimbursement') {
+        const current=document.getElementById('tx-reimbursement-deposit-account')?.value||'';
+        populateReimbursementDepositAccounts(current);
+      }
+    }
+    function syncReimbursementDepositAccount() {
+      const selected=document.getElementById('tx-reimbursement-deposit-account')?.value||'';
+      const account=document.getElementById('tx-account');
+      if(account && selected) account.value=selected;
+    }
+    function handleRefundKindChange() {
+      const kind=document.getElementById('tx-refund-kind')?.value||'Refund';
+      const originalId=document.getElementById('tx-refund-original')?.value||'';
+      const original=(state.transactions||[]).find(t=>String(t.id)===String(originalId));
+      if(kind==='Reimbursement') {
+        const current=document.getElementById('tx-reimbursement-deposit-account')?.value||'';
+        populateReimbursementDepositAccounts(current);
+        const deposit=document.getElementById('tx-reimbursement-deposit-account')?.value||'';
+        if(deposit) document.getElementById('tx-account').value=deposit;
+      } else if(original) {
+        document.getElementById('tx-account').value=String(original.accountId||'');
+      }
+      updateRefundDepositAccountVisibility();
+    }
+
     function populateRefundOriginalOptions() {
       const select=document.getElementById('tx-refund-original'); if(!select) return;
       const current=select.value; const editingId=document.getElementById('tx-edit-id')?.value || '';
@@ -25684,7 +25731,9 @@ No payment links or balance changes were retained.`);
       const remaining=getOriginalExpenseRemainingCents(original.id,document.getElementById('tx-edit-id')?.value||'')/100;
       box.textContent=`Original: ${original.vendor||original.desc||'Expense'} · ${original.category||'Uncategorized'} · ${formatFinancial(remaining)} remaining`;
       if(updateForm){
-        const account=document.getElementById('tx-account'); if(account) account.value=String(original.accountId||'');
+        const kind=document.getElementById('tx-refund-kind')?.value||'Refund';
+        if(kind==='Refund') { const account=document.getElementById('tx-account'); if(account) account.value=String(original.accountId||''); }
+        else { populateReimbursementDepositAccounts(document.getElementById('tx-reimbursement-deposit-account')?.value||''); }
         const category=document.getElementById('tx-category'); if(category){ refreshTransactionBucketOptions(original.category||''); category.value=original.category||''; updateSubcategoryDropdown(); }
         const sub=document.getElementById('tx-subcategory'); if(sub) sub.value=original.subcategory||'';
         const vendor=document.getElementById('tx-vendor'); if(vendor && !vendor.value.trim()) vendor.value=`${original.vendor||original.desc||'Merchant'} refund`;
@@ -26118,6 +26167,8 @@ function openTransactionModal(requestedEditId = null) {
           document.getElementById('tx-amount').value = tx.refundOfTransactionId ? Math.abs(Number(tx.amount)||0) : tx.amount;
           document.getElementById('tx-is-refund').checked = !!tx.refundOfTransactionId;
           document.getElementById('tx-refund-kind').value = tx.refundKind === 'Reimbursement' ? 'Reimbursement' : 'Refund';
+          populateReimbursementDepositAccounts(tx.refundKind === 'Reimbursement' ? tx.accountId : '');
+          updateRefundDepositAccountVisibility();
           document.getElementById('tx-refund-search').value = '';
           document.getElementById('tx-account').value = tx.accountId;
           document.getElementById('tx-related-debt').value = tx.debtAccountId || '';
@@ -26138,7 +26189,7 @@ function openTransactionModal(requestedEditId = null) {
             tx.splits.filter(a => a !== originalAllocation).forEach(a => addSplitTxRow(a));
           }
           updateTransactionTypeFields();
-          if (tx.refundOfTransactionId) { document.getElementById('tx-refund-link-fields')?.classList.remove('hidden'); populateRefundOriginalOptions(); document.getElementById('tx-refund-original').value=String(tx.refundOfTransactionId); applyRefundOriginalSelection(false); }
+          if (tx.refundOfTransactionId) { document.getElementById('tx-refund-link-fields')?.classList.remove('hidden'); populateRefundOriginalOptions(); document.getElementById('tx-refund-original').value=String(tx.refundOfTransactionId); applyRefundOriginalSelection(false); if(tx.refundKind==='Reimbursement'){populateReimbursementDepositAccounts(tx.accountId);updateRefundDepositAccountVisibility();} }
           const splitEligible = tx.type === 'Expense' && !tx.refundOfTransactionId && !tx.calendarBillId && !tx.debtPaymentId && !tx.isReversal && !tx.reversalOfTransactionId;
           document.getElementById('split-tx-toggle-btn').classList.toggle('hidden', !splitEligible);
         }
@@ -26153,6 +26204,8 @@ function openTransactionModal(requestedEditId = null) {
         document.getElementById('tx-vendor').value = '';
         document.getElementById('tx-is-refund').checked = false;
         document.getElementById('tx-refund-kind').value = 'Refund';
+        populateReimbursementDepositAccounts(state.lastUsedAccountId||'');
+        updateRefundDepositAccountVisibility();
         document.getElementById('tx-refund-link-fields')?.classList.add('hidden');
         document.getElementById('tx-refund-search').value = '';
         document.getElementById('tx-refund-original').innerHTML='<option value="">Choose original expense</option>';
@@ -26636,7 +26689,7 @@ function openTransactionModal(requestedEditId = null) {
       e.preventDefault();
       const editId = document.getElementById('tx-edit-id').value;
       const isSplit = document.getElementById('tx-is-split').value === "true";
-      const accountId = document.getElementById('tx-account').value;
+      let accountId = document.getElementById('tx-account').value;
       const visibleType = document.getElementById('tx-type').value;
       const selectedCategory = document.getElementById('tx-category').value;
       let type = internalTransactionType(visibleType, selectedCategory);
@@ -26647,7 +26700,17 @@ function openTransactionModal(requestedEditId = null) {
         const originalId=document.getElementById('tx-refund-original')?.value;
         refundOriginal=(state.transactions||[]).find(t=>String(t.id)===String(originalId));
         if (!refundOriginal || refundOriginal.type!=='Expense' || Number(refundOriginal.amount)<=0 || refundOriginal.refundOfTransactionId || refundOriginal.isReversal || refundOriginal.reversalOfTransactionId) { alert('Choose a valid original expense. Refunds cannot be linked to another refund or reversal.'); return; }
-        if (String(refundOriginal.accountId)!==String(accountId)) { alert('A linked refund must use the same account as its original expense.'); return; }
+        if(refundKind==='Reimbursement') {
+          populateReimbursementDepositAccounts(document.getElementById('tx-reimbursement-deposit-account')?.value||accountId);
+          const depositAccountId=String(document.getElementById('tx-reimbursement-deposit-account')?.value||'');
+          const depositAccount=(state.accounts||[]).find(a=>String(a.id)===depositAccountId);
+          if(!depositAccountId || !depositAccount || depositAccount.type!=='asset' || depositAccount.archived) {
+            alert('Choose an active chequing, savings or other asset account to receive the reimbursement.'); return;
+          }
+          accountId=depositAccountId;
+        } else if(String(refundOriginal.accountId)!==String(accountId)) {
+          alert('A merchant refund must return to the same account as its original expense.'); return;
+        }
         const refundAmountCents=transactionAmountToCents(Math.abs(Number(document.getElementById('tx-amount').value)||0));
         const reversedRefundCents=editId ? getTransactionReversedAmountCents(editId) : 0;
         const remainingCents=getOriginalExpenseRemainingCents(refundOriginal.id,editId);
