@@ -7517,7 +7517,7 @@ Bonus" rows="4"></textarea></div>
 <div><label class="block text-xs font-semibold text-gray-500 mb-1">Debt account receiving the interest charge</label><select class="w-full bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl px-3 py-2 text-sm" id="interest-charge-debt" required=""></select></div>
 <div class="grid grid-cols-2 gap-3">
 <div><label class="block text-xs font-semibold text-gray-500 mb-1">Charge date</label><input class="w-full bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl px-3 py-2 text-sm" id="interest-charge-date" required="" lang="en-US" type="date"/></div>
-<div><label class="block text-xs font-semibold text-gray-500 mb-1">Interest amount ($)</label><input class="w-full bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl px-3 py-2 text-sm" id="interest-charge-amount" min="0.01" required="" step="0.01" type="number"/></div>
+<div><label class="block text-xs font-semibold text-gray-500 mb-1">Interest amount / credit ($)</label><input class="w-full bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl px-3 py-2 text-sm" id="interest-charge-amount" required="" step="0.01" type="number"/></div>
 </div>
 <div><label class="block text-xs font-semibold text-gray-500 mb-1">Description</label><input class="w-full bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl px-3 py-2 text-sm" id="interest-charge-description" required="" type="text" value="Monthly interest charge"/></div>
 <div class="flex gap-2"><button class="flex-1 py-2 bg-gray-100 dark:bg-gray-800 rounded-xl text-sm font-semibold fh-btn-cancel fh-modal-secondary-action" onclick="closeInterestChargeModal()" type="button">Cancel</button><button class="flex-1 py-2 text-white rounded-xl text-sm font-semibold" type="submit">Save</button></div>
@@ -20934,11 +20934,12 @@ No payment links or balance changes were retained.`);
       else if (transaction.type === 'Transfer' && transaction.transferToAccountId) openTransferModal(String(transaction.id));
       else openTransactionModal(String(transaction.id));
     }
-    // Refund display rule: linked refunds/reimbursements are positive cash inflows in the ledger UI; their stored sign and Expense classification remain unchanged.
+    // Credit display rule: linked refunds/reimbursements and negative interest charges display as positive green credits; stored signed amounts remain unchanged.
     function ledgerListFieldHtml(t, key) {
       const isLinkedRefund = t.type === 'Expense' && !!t.refundOfTransactionId;
-      const displayAmount = isLinkedRefund ? Math.abs(Number(t.amount) || 0) : t.amount;
-      const isOutflow = !isLinkedRefund && ((t.type === 'Expense' && Number(t.amount) >= 0) || t.type === 'Debt Payment' || t.type === 'Interest Charge' || (t.type === 'Transfer' && t.externalTransferDirection !== 'in'));
+      const isInterestCredit = t.type === 'Interest Charge' && Number(t.amount) < 0;
+      const displayAmount = (isLinkedRefund || isInterestCredit) ? Math.abs(Number(t.amount) || 0) : t.amount;
+      const isOutflow = !isLinkedRefund && ((t.type === 'Expense' && Number(t.amount) >= 0) || t.type === 'Debt Payment' || (t.type === 'Interest Charge' && Number(t.amount) >= 0) || (t.type === 'Transfer' && t.externalTransferDirection !== 'in'));
       if (key === 'date') return `<span class="ledger-mobile-cell ledger-mobile-date" data-list-field="date" title="${escapeHtml(formatDateMDY(t.date))}">${formatDateMDY(t.date)}</span>`;
       if (key === 'vendor') {
         const label = t.vendor || t.desc || t.bankDescription || t.statementDescription || 'Unspecified transaction';
@@ -20961,8 +20962,9 @@ No payment links or balance changes were retained.`);
       host.innerHTML = transactions.length ? transactions.map(t => {
         const id = escapeHtml(String(t.id));
         const isLinkedRefund = t.type === 'Expense' && !!t.refundOfTransactionId;
-      const displayAmount = isLinkedRefund ? Math.abs(Number(t.amount) || 0) : t.amount;
-      const isOutflow = !isLinkedRefund && ((t.type === 'Expense' && Number(t.amount) >= 0) || t.type === 'Debt Payment' || t.type === 'Interest Charge' || (t.type === 'Transfer' && t.externalTransferDirection !== 'in'));
+      const isInterestCredit = t.type === 'Interest Charge' && Number(t.amount) < 0;
+      const displayAmount = (isLinkedRefund || isInterestCredit) ? Math.abs(Number(t.amount) || 0) : t.amount;
+      const isOutflow = !isLinkedRefund && ((t.type === 'Expense' && Number(t.amount) >= 0) || t.type === 'Debt Payment' || (t.type === 'Interest Charge' && Number(t.amount) >= 0) || (t.type === 'Transfer' && t.externalTransferDirection !== 'in'));
         const mainLabel = t.vendor || t.desc || t.bankDescription || t.statementDescription || 'Unspecified transaction';
         const classification = (t.type === 'Expense' && Array.isArray(t.splits) && t.splits.length)
           ? 'Split'
@@ -21148,8 +21150,9 @@ No payment links or balance changes were retained.`);
           // Colour amounts by cash direction for this account, not by transaction label.
           // External Transfer In is a credit; Transfer Out and internal transfers are debits.
           const isLinkedRefund = t.type === 'Expense' && !!t.refundOfTransactionId;
-          const displayAmount = isLinkedRefund ? Math.abs(Number(t.amount) || 0) : t.amount;
-          const isOutflow = !isLinkedRefund && ((t.type === 'Expense' && Number(t.amount) >= 0) || t.type === 'Debt Payment' || t.type === 'Interest Charge' ||
+          const isInterestCredit = t.type === 'Interest Charge' && Number(t.amount) < 0;
+      const displayAmount = (isLinkedRefund || isInterestCredit) ? Math.abs(Number(t.amount) || 0) : t.amount;
+          const isOutflow = !isLinkedRefund && ((t.type === 'Expense' && Number(t.amount) >= 0) || t.type === 'Debt Payment' || (t.type === 'Interest Charge' && Number(t.amount) >= 0) ||
             (t.type === 'Transfer' && t.externalTransferDirection !== 'in'));
           ledgerTableRows.push(`
             <tr data-transaction-id="${escapeHtml(String(t.id))}">
@@ -25144,8 +25147,8 @@ No payment links or balance changes were retained.`);
       const amount = Number(document.getElementById('interest-charge-amount').value);
       const description = document.getElementById('interest-charge-description').value.trim();
       const debt = state.accounts.find(a => String(a.id) === String(debtId) && a.type === 'debt' && !a.archived);
-      if (!debt || !date || !Number.isFinite(amount) || amount <= 0 || !description) {
-        alert('Choose an active debt account and enter a valid date, description and positive interest amount.');
+      if (!debt || !date || !Number.isFinite(amount) || amount === 0 || !description) {
+        alert('Choose an active debt account and enter a valid date, description and non-zero interest amount. Use a negative amount for an interest credit.');
         return;
       }
       const existing = editId ? state.transactions.find(t => String(t.id) === String(editId) && t.type === 'Interest Charge') : null;
