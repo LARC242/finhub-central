@@ -5906,7 +5906,10 @@ body[data-theme="dark"][data-finhub-theme] #recurrence-delete-choice-modal .fh-r
 <section class="tab-content hidden space-y-6" id="tab-accounts">
 <div class="flex flex-wrap items-end justify-between gap-3">
 <div><h2 class="text-2xl font-bold fh-page-title">Accounts</h2><p class="text-sm text-gray-500 dark:text-gray-400 fh-page-blurb">View account balances, manage accounts and check statement variances.</p></div>
+<div class="flex flex-wrap items-center gap-2 dashboard-action-toolbar">
+<button class="fh-action-button fh-action-button-primary" onclick="openTransferModal()" type="button"><i aria-hidden="true" class="fa-solid fa-right-left"></i> Quick Transfer</button>
 <button class="fh-action-button fh-action-button-primary" onclick="openAccountModal()" type="button"><i aria-hidden="true" class="fa-solid fa-plus"></i> Add Account</button>
+</div>
 </div>
 <details class="accounts-overview-disclosure" id="accounts-financial-overview" open="">
 <summary class="flex items-center justify-between gap-3 cursor-pointer list-none rounded-xl px-3 py-2 border" style="border-color:var(--fh-card-border);background:var(--fh-card-bg);color:var(--fh-card-text)">
@@ -7820,8 +7823,7 @@ Bonus" rows="4"></textarea></div>
       { name: 'Kids & Activities', subcategories: ['Gymnastics','Soccer','School Expenses'] },
       { name: 'Pets', subcategories: ['Food','Veterinary','Supplies'] },
       { name: 'Personal & Lifestyle', subcategories: ['Clothing','Entertainment','Personal Care','Gifts & Giving'] },
-      // Interest remains an expense for reporting, even when it is recorded in a Debt workflow.
-      { name: 'Debt Service', subcategories: ['Interest Expense'] }
+      // Debt interest is classified through the dedicated Debt workflow, not as a duplicate expense bucket.
     ];
     const DEFAULT_DEBT_CATEGORIES = [
       { name: 'Debt Payment', subcategories: DEBT_PAYMENT_CLASSIFICATIONS },
@@ -26481,7 +26483,14 @@ function openTransactionModal(requestedEditId = null) {
       const select = document.getElementById('tx-category');
       if (!select) return;
       const type = document.getElementById('tx-type')?.value;
-      const buckets = type === 'Income' ? (state.incomeCategories || []) : type === 'Debt' ? (state.debtCategories || []) : (state.categories || []);
+      // Keep debt interest classification consistent with the dedicated Record Interest Charge form.
+      // Debt transactions expose only the two canonical debt categories; legacy Debt Service is
+      // retained in stored history/reporting but hidden from new transaction choices.
+      const buckets = type === 'Income'
+        ? (state.incomeCategories || [])
+        : type === 'Debt'
+          ? (state.debtCategories || []).filter(c => ['Debt Payment', 'Interest Charge'].includes(String(c.name || '').trim()))
+          : (state.categories || []).filter(c => String(c.name || '').trim() !== 'Debt Service');
       const transferOption = type === 'Transfer' ? '<option value="Transfer">Transfer</option>' : '';
       const addNewOption = ['Expense','Income'].includes(type) ? `<option value="${TX_ADD_NEW_OPTION}">Add New…</option>` : '';
       select.innerHTML = '<option value="">-- None --</option>' + transferOption + buckets.filter(c => c.name !== 'Transfer').map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('') + addNewOption;
