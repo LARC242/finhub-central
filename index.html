@@ -6326,7 +6326,7 @@ body[data-theme="dark"][data-finhub-theme] #recurrence-delete-choice-modal .fh-r
 <!-- TAB 5: DEBT PAYOFF -->
 <section class="tab-content hidden space-y-6" id="tab-debt">
 <div class="fh-page-header flex flex-col md:flex-row md:items-end justify-between gap-3">
-<div class="fh-page-header-copy"><h2 class="fh-page-header-title fh-page-title">Debt Management</h2><p class="fh-page-header-description fh-page-blurb">Understand what you owe, what you have repaid and how your balances are changing.</p></div>
+<div class="fh-page-header-copy"><h2 class="fh-page-header-title fh-page-title">Debt Overview</h2><p class="fh-page-header-description fh-page-blurb">Your current balances, payment activity and progress toward becoming debt-free.</p></div>
 <label class="fh-page-header-control">Debt account
       <select class="fh-page-header-select" id="debt-report-account" onchange="renderDebtReporting()"><option value="all">All Debts</option></select>
 </label>
@@ -24588,16 +24588,58 @@ No payment links or balance changes were retained.`);
       const incomplete=histories.filter(h=>!h.entries.length && !h.hasSavedOpening);
       const balanceDifferences=histories.map(h=>({name:h.account.name||'Debt account',difference:Math.round(((h.entries.length?h.entries[h.entries.length-1].runningBalance:h.opening)-h.current)*100)/100})).filter(x=>Math.abs(x.difference)>=0.01);
       if(noteEl) noteEl.textContent = `${selected.length>1 ? 'Combined history begins at the latest first-recorded activity month across the selected accounts so earlier periods are not overstated by accounts with shorter histories. ' : ''}${missingOpening.length ? `${missingOpening.length} selected account(s) use an opening balance inferred from current balance and available recorded activity; history before the earliest available transaction may be incomplete. ` : 'Saved opening balances are available for all selected accounts. '}${incomplete.length ? `${incomplete.length} account(s) have no transaction history to establish a trend. ` : ''}${balanceDifferences.length ? `The reconstructed closing balance differs from the current account balance for ${balanceDifferences.map(x=>`${x.name} (${debtReportMoney(x.difference)})`).join(', ')}. Review missing or duplicated activity; no balancing adjustment was inserted. ` : 'Reconstructed closing balances match current liability balances within one cent. '}Other balance activity includes purchases, interest charges, credits and reversals; it is shown separately so the closing balance is not forced to reconcile.`;
-      const trendMonths=periodRows.slice(-12);
+      // Build the trend independently of the amortization table's overlapping-history
+      // requirement. Accounts with transaction history can contribute reconstructed
+      // month-end balances; accounts without history are disclosed, never backfilled.
+      const trendHistories=histories.filter(h=>h.entries.length>0);
+      const trendMissing=histories.filter(h=>h.entries.length===0);
+      const trendMonthKeys=[...new Set(trendHistories.flatMap(h=>h.entries
+        .map(e=>String(e.date||'').slice(0,7)).filter(x=>/^\d{4}-\d{2}$/.test(x))))].sort();
+      const trendRows=trendMonthKeys.map(key=>{
+        const trackedBalance=trendHistories.reduce((sum,h)=>{
+          const changes=h.entries.filter(e=>String(e.date||'').slice(0,7)<=key)
+            .reduce((n,e)=>n+(Number(e.balanceChange)||0),0);
+          return sum+h.opening+changes;
+        },0);
+        return {key,closing:Math.round(trackedBalance*100)/100};
+      }).slice(-12);
       if(trendEl) {
-        if(!commonStartMonth) trendEl.innerHTML='<p class="text-sm text-gray-500 py-6">Insufficient overlapping recorded history for every selected debt account. Select one debt or add transaction history for accounts with no recorded activity.</p>';
-        else if(trendMonths.length<2) trendEl.innerHTML='<p class="text-sm text-gray-500 py-6">Insufficient recorded monthly history to display an actual balance trend. At least two months with activity are needed.</p>';
-        else {
-          const max=Math.max(...trendMonths.map(r=>Math.abs(r.closing)),1);
-          trendEl.innerHTML=`<div class="flex items-end gap-2 h-36">${trendMonths.map(r=>`<div class="flex-1 min-w-0 flex flex-col items-center justify-end h-full gap-1"><div class="w-full rounded-t-md fh-status-income-fill" style="height:${Math.max(3,Math.abs(r.closing)/max*100)}%"></div><span class="text-[9px] text-gray-500 truncate w-full text-center">${escapeHtml(r.key.slice(2))}</span></div>`).join('')}</div>`;
+        const liveTotal=selected.reduce((sum,a)=>sum+(Number(a.balance)||0),0);
+        const trackedCurrent=trendHistories.reduce((sum,h)=>sum+(Number(h.current)||0),0);
+        const currentSummary=`<div class="flex flex-wrap items-end justify-between gap-3 mb-3"><div><div class="text-xs fh-theme-muted">Current ${selected.length===1?'debt balance':'total debt balance'}</div><div class="text-xl font-bold accounting-num fh-theme-text">${debtReportMoney(liveTotal)}</div></div>${trendMissing.length?`<div class="text-xs fh-theme-muted">${debtReportMoney(trackedCurrent)} represented in recorded history</div>`:''}</div>`;
+        if(!trendRows.length) {
+          trendEl.innerHTML=`${currentSummary}<p class="text-sm fh-theme-muted py-4">There isn't enough recorded transaction history to draw a historical trend yet. Your current balance is shown above. As debt transactions are recorded, the graph will build automatically.</p>`;
+        } else {
+          // Actual/reconstructed historical closing balances only; no projected or
+          // fabricated values. If some selected debts lack history, this is a partial total.
+          const values=trendRows.map(r=>Math.max(0,Number(r.closing)||0));
+          const maxValue=Math.max(...values,1);
+          const minValue=Math.min(...values,0);
+          const range=Math.max(1,maxValue-minValue);
+          const W=900,H=270,L=88,R=22,T=18,B=48;
+          const plotW=W-L-R,plotH=H-T-B;
+          const xAt=i=>L+(trendRows.length===1?plotW/2:i/(trendRows.length-1)*plotW);
+          const yAt=v=>T+(maxValue-v)/range*plotH;
+          const points=trendRows.map((r,i)=>({x:xAt(i),y:yAt(values[i]),row:r,value:values[i]}));
+          const path=points.map((p,i)=>`${i?'L':'M'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+          const grid=Array.from({length:5},(_,i)=>{
+            const v=maxValue-(range*i/4),y=yAt(v);
+            return `<g><line x1="${L}" y1="${y.toFixed(1)}" x2="${W-R}" y2="${y.toFixed(1)}" class="fh-debt-trend-grid"/><text x="${L-12}" y="${(y+4).toFixed(1)}" text-anchor="end" class="fh-debt-trend-axis">${escapeHtml(new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:1}).format(v))}</text></g>`;
+          }).join('');
+          const labelStep=Math.max(1,Math.ceil(trendRows.length/6));
+          const xLabels=points.map((p,i)=>((i%labelStep===0)||i===points.length-1)?`<text x="${p.x.toFixed(1)}" y="${H-14}" text-anchor="middle" class="fh-debt-trend-axis">${escapeHtml(p.row.key.slice(2))}</text>`:'').join('');
+          const dots=points.map(p=>`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" class="fh-debt-trend-dot"><title>${escapeHtml(p.row.key)} · ${escapeHtml(debtReportMoney(p.value))}</title></circle>`).join('');
+          const chartLabel=trendMissing.length?`Recorded-history subtotal for ${trendHistories.length} of ${selected.length} selected debt accounts`:`Recorded debt balance · ${selected.length===1?'selected account':'all selected accounts'}`;
+          trendEl.innerHTML=`${currentSummary}<div class="text-xs fh-theme-muted mb-1">${chartLabel}</div><div class="fh-debt-trend-chart-wrap"><svg class="fh-debt-trend-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(chartLabel)}, showing ${trendRows.length} months of recorded history">${grid}<path d="${path}" class="fh-debt-trend-line"/>${trendRows.length>1?`<path d="${path} L ${points[points.length-1].x.toFixed(1)} ${yAt(0).toFixed(1)} L ${points[0].x.toFixed(1)} ${yAt(0).toFixed(1)} Z" class="fh-debt-trend-area"/>`:''}${dots}${xLabels}</svg></div><div class="flex justify-between gap-3 flex-wrap mt-2 text-xs fh-theme-muted"><span>${trendRows.length===1?'First recorded month':'Earlier recorded balance'}</span><span>Latest recorded subtotal: <strong class="fh-theme-text">${debtReportMoney(values[values.length-1])}</strong></span></div>${trendRows.length===1?'<p class="text-xs fh-theme-muted mt-2">One recorded month is available. A trend line will become meaningful as more monthly activity is recorded.</p>':''}`;
         }
       }
-      if(trendNote) trendNote.textContent=missingOpening.length ? 'Actual activity trend is reconstructed from the available transaction history; inferred opening balances are identified below the amortization table.' : 'Actual historical balances from saved opening balances and recorded account activity.';
+      if(trendNote) {
+        const notes=[];
+        if(trendMissing.length) notes.push(`${trendMissing.length} selected account(s) have no recorded debt activity and are excluded from the historical line. Their balances are still included in the current total above.`);
+        if(missingOpening.length) notes.push('Some opening balances are inferred from current balances and available activity; earlier history may be incomplete.');
+        if(!notes.length) notes.push('Historical line uses saved opening balances and recorded account activity only. No projected or estimated historical transactions are added.');
+        trendNote.textContent=notes.join(' ');
+      }
       const fromDate=document.getElementById('debt-history-from')?.value||'';
       const toDate=document.getElementById('debt-history-to')?.value||'';
       const txs=(state.transactions||[]).filter(t=>['Debt Payment','Debt Payment Reversal'].includes(t.type)).filter(t=>{
@@ -45178,6 +45220,18 @@ html body #tab-biweekly .fh-spending-transactions-card > #fh-spending-transactio
     text-align:left!important;
   }
 }
+</style>
+
+
+<style id="finhub-v452-debt-overview-line-chart">
+#tab-debt .fh-debt-trend-chart-wrap{width:100%;min-width:0;overflow:hidden}
+#tab-debt .fh-debt-trend-chart{display:block;width:100%;height:auto;min-height:190px;overflow:visible}
+#tab-debt .fh-debt-trend-grid{stroke:var(--fh-border,rgba(148,163,184,.22));stroke-width:1;stroke-dasharray:3 5}
+#tab-debt .fh-debt-trend-axis{fill:var(--fh-muted,#94a3b8);font-size:11px;font-family:inherit}
+#tab-debt .fh-debt-trend-line{fill:none;stroke:var(--fh-primary,var(--theme-color,#14b8a6));stroke-width:4;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#tab-debt .fh-debt-trend-area{fill:var(--fh-primary,var(--theme-color,#14b8a6));opacity:.09}
+#tab-debt .fh-debt-trend-dot{fill:var(--fh-primary,var(--theme-color,#14b8a6));stroke:var(--fh-card,#fff);stroke-width:2;vector-effect:non-scaling-stroke}
+@media(max-width:640px){#tab-debt .fh-debt-trend-chart{min-height:155px}}
 </style>
 
 </html>
