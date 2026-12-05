@@ -45385,6 +45385,107 @@ html.dark body[data-finhub-theme] #tab-biweekly .fh-extra-debt-contribution-titl
 }
 </style>
 
+
+<style id="fh-ipad-mini-portrait-layout-v2">
+/* Physical-device class is set by JS because iPadOS desktop-site mode can report a wide CSS viewport. */
+html.fh-ipad-mini-portrait #tab-dashboard .fh-monthly-performance-grid {
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) !important;
+  align-items:start !important;
+  gap:14px !important;
+  width:100% !important;
+}
+html.fh-ipad-mini-portrait #tab-dashboard .fh-monthly-performance-grid > [data-dashboard-block] {
+  grid-column:1 / -1 !important;
+  width:100% !important;
+  min-width:0 !important;
+  max-width:100% !important;
+}
+html.fh-ipad-mini-portrait #tab-dashboard .fh-scheduled-summary {
+  display:grid !important;
+  grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  gap:10px !important;
+  width:100% !important;
+  min-width:0 !important;
+}
+html.fh-ipad-mini-portrait #tab-dashboard .fh-scheduled-summary > .fh-scheduled-card {
+  box-sizing:border-box !important;
+  display:flex !important;
+  flex-direction:column !important;
+  justify-content:space-between !important;
+  gap:8px !important;
+  min-width:0 !important;
+  min-height:108px !important;
+  width:100% !important;
+  padding:12px !important;
+  overflow:hidden !important;
+}
+html.fh-ipad-mini-portrait #tab-dashboard .fh-scheduled-label {
+  min-width:0 !important;
+  font-size:13px !important;
+  line-height:1.3 !important;
+  white-space:normal !important;
+  overflow-wrap:break-word !important;
+}
+html.fh-ipad-mini-portrait #tab-dashboard .fh-scheduled-value {
+  display:block !important;
+  max-width:100% !important;
+  font-size:clamp(16px,2vw,21px) !important;
+  line-height:1.2 !important;
+  white-space:nowrap !important;
+  letter-spacing:-.025em !important;
+  font-variant-numeric:tabular-nums !important;
+}
+html.fh-ipad-mini-portrait #tab-dashboard #mo-budget-list > button {
+  box-sizing:border-box !important;
+  width:100% !important;
+  min-width:0 !important;
+  padding:12px 4px !important;
+}
+html.fh-ipad-mini-portrait #tab-dashboard #mo-budget-list > button > div:first-child {
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) auto !important;
+  align-items:start !important;
+  gap:16px !important;
+}
+html.fh-ipad-mini-portrait #tab-dashboard #mo-budget-list > button > div:first-child > span {
+  min-width:0 !important;
+  white-space:normal !important;
+  overflow:visible !important;
+  text-overflow:clip !important;
+  overflow-wrap:anywhere !important;
+  line-height:1.35 !important;
+}
+html.fh-ipad-mini-portrait #tab-dashboard #mo-budget-list > button > div:first-child > strong {
+  white-space:nowrap !important;
+  text-align:right !important;
+  font-size:14px !important;
+  font-variant-numeric:tabular-nums !important;
+}
+html.fh-ipad-mini-portrait #tab-dashboard [data-dashboard-block="spending"] #spending-category-chart {
+  grid-template-columns:minmax(180px,.85fr) minmax(0,1.15fr) !important;
+  gap:1rem !important;
+}
+</style>
+
+
+<script id="fh-ipad-mini-physical-portrait-detection-v2">
+(function(){
+  function applyIpadMiniPortraitLayout(){
+    const scr=window.screen || {};
+    const sw=Number(scr.width)||0;
+    const sh=Number(scr.height)||0;
+    const touchPoints=Number(navigator.maxTouchPoints)||0;
+    const isTouchTablet=touchPoints>1 && Math.min(sw,sh)>=700 && Math.min(sw,sh)<=1100 && Math.max(sw,sh)>=950;
+    const isPhysicalPortrait=sh>sw;
+    document.documentElement.classList.toggle('fh-ipad-mini-portrait',isTouchTablet && isPhysicalPortrait);
+  }
+  applyIpadMiniPortraitLayout();
+  window.addEventListener('resize',applyIpadMiniPortraitLayout,{passive:true});
+  window.addEventListener('orientationchange',function(){window.setTimeout(applyIpadMiniPortraitLayout,100);},{passive:true});
+})();
+</script>
+
 </body>
 
 <style id="finhub-v241-unified-bills-funding-layout">
