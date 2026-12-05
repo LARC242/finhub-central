@@ -15745,7 +15745,10 @@ ${acc.name}`);
             <div class="fh-savings-allocation-metric"><span>Unallocated</span><strong class="accounting-num ${unallocated !== null && unallocated < 0 ? 'fh-savings-negative' : 'fh-savings-positive'}">${unallocated === null ? '—' : money(unallocated)}</strong></div>
           </div>
           <div class="fh-savings-linked-account-compact"><i class="fa-solid fa-link" aria-hidden="true"></i><span>Linked account</span><strong>${esc(account?.name || 'Not linked')}</strong></div>
-          ${bucketBreakdown}
+          <details class="fh-savings-account-details-disclosure">
+            <summary><strong>Account details</strong><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+            ${bucketBreakdown}
+          </details>
         </section>`;
       });
 
@@ -20953,8 +20956,18 @@ No payment links or balance changes were retained.`);
       // Phone screens use the existing transaction-card presentation so the
       // full accounting record remains readable without a 1,400px table.
       // The saved desktop preference is preserved and resumes at tablet/desktop.
-      const isPhone = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
-      if (isPhone) return 'list';
+      const viewportCandidates = [
+        Number(window.innerWidth) || Infinity,
+        Number(document.documentElement?.clientWidth) || Infinity,
+        Number(window.visualViewport?.width) || Infinity
+      ];
+      const effectiveViewportWidth = Math.min(...viewportCandidates);
+      const narrowViewport = effectiveViewportWidth <= 1180;
+      // iPadOS can report a desktop-style viewport when Request Desktop Website is active.
+      // Treat touch-first tablets as compact even when their reported CSS width is larger.
+      const touchTablet = Number(navigator.maxTouchPoints || 0) > 1 &&
+        (Number(window.screen?.width || 0) <= 1400 || effectiveViewportWidth <= 1400);
+      if (narrowViewport || touchTablet) return 'list';
       return state.ledgerView === 'list' ? 'list' : 'table';
     }
     function setLedgerDisplayMode(mode) {
@@ -44941,6 +44954,307 @@ html.dark body[data-finhub-theme] #tab-biweekly .fh-extra-debt-contribution-titl
   }
 }
 </style>
+
+
+<style id="fh-transaction-log-tablet-layout-v1">
+/* Tablet transaction log: use the existing List View rather than forcing a wide accounting table into a narrow viewport. */
+@media (max-width:1180px) {
+  #tab-ledger #ledger-view-table-btn { display:none !important; }
+  #tab-ledger #ledger-view-toggle-group { width:auto !important; max-width:100% !important; }
+  #tab-ledger #ledger-view-cal-btn { display:inline-flex !important; align-items:center !important; justify-content:center !important; }
+  #tab-ledger #ledger-table-container { display:none !important; }
+  #tab-ledger #ledger-mobile-cards:not(.hidden) {
+    display:flex !important;
+    flex-direction:column !important;
+    gap:8px !important;
+    width:100% !important;
+    min-width:0 !important;
+    overflow:visible !important;
+    border:0 !important;
+    background:transparent !important;
+    box-shadow:none !important;
+  }
+  #tab-ledger #ledger-mobile-cards > .ledger-mobile-row {
+    display:grid !important;
+    grid-template-columns:18px minmax(0,1fr) auto !important;
+    grid-template-rows:auto auto auto !important;
+    align-items:center !important;
+    gap:3px 10px !important;
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    min-height:66px !important;
+    padding:10px 12px !important;
+    border:1px solid var(--fh-border) !important;
+    border-radius:12px !important;
+    background:var(--fh-card) !important;
+    box-shadow:0 1px 2px rgba(20,20,40,.04) !important;
+  }
+  #tab-ledger #ledger-mobile-cards .ledger-row-select {
+    grid-column:1 !important;
+    grid-row:1 / 4 !important;
+    align-self:center !important;
+    flex:none !important;
+    width:16px !important;
+    height:16px !important;
+  }
+  #tab-ledger #ledger-mobile-cards .ledger-mobile-vendor {
+    grid-column:2 !important;
+    grid-row:1 !important;
+    min-width:0 !important;
+    width:100% !important;
+    font-size:.82rem !important;
+    font-weight:700 !important;
+    white-space:normal !important;
+    overflow-wrap:anywhere !important;
+    text-overflow:clip !important;
+  }
+  #tab-ledger #ledger-mobile-cards .ledger-mobile-date {
+    grid-column:2 !important;
+    grid-row:2 !important;
+    width:auto !important;
+    min-width:0 !important;
+    font-size:.68rem !important;
+    white-space:nowrap !important;
+  }
+  #tab-ledger #ledger-mobile-cards .ledger-mobile-subcategory {
+    grid-column:2 !important;
+    grid-row:3 !important;
+    width:auto !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    font-size:.68rem !important;
+    white-space:normal !important;
+    overflow-wrap:anywhere !important;
+    text-overflow:clip !important;
+  }
+  #tab-ledger #ledger-mobile-cards .ledger-mobile-amount {
+    grid-column:3 !important;
+    grid-row:1 / 3 !important;
+    align-self:center !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    padding-left:6px !important;
+    font-size:.82rem !important;
+    font-weight:750 !important;
+    white-space:nowrap !important;
+    text-align:right !important;
+  }
+  #tab-ledger #ledger-mobile-cards .ledger-mobile-duplicate {
+    grid-column:3 !important;
+    grid-row:3 !important;
+    justify-self:end !important;
+    align-self:center !important;
+    white-space:nowrap !important;
+  }
+  #tab-ledger #ledger-table-toolbar > .flex:first-child {
+    width:100% !important;
+    min-width:0 !important;
+    gap:8px !important;
+  }
+  #tab-ledger #ledger-table-toolbar > .flex:last-child {
+    width:100% !important;
+    min-width:0 !important;
+  }
+  #tab-ledger #ledger-global-search {
+    flex:1 1 220px !important;
+    min-width:0 !important;
+    width:auto !important;
+  }
+}
+
+/* Keep the transaction-entry modal's date/account grid from overflowing its columns. */
+#transaction-modal #tx-entry-fields > .grid.grid-cols-2,
+#transaction-modal #tx-entry-fields .tx-two-column-row {
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  min-width:0 !important;
+}
+#transaction-modal #tx-entry-fields > .grid.grid-cols-2 > *,
+#transaction-modal #tx-entry-fields .tx-two-column-row > * {
+  min-width:0 !important;
+  max-width:100% !important;
+}
+#transaction-modal #tx-date,
+#transaction-modal #tx-account,
+#transaction-modal #tx-entry-fields input,
+#transaction-modal #tx-entry-fields select {
+  box-sizing:border-box !important;
+  width:100% !important;
+  min-width:0 !important;
+  max-width:100% !important;
+}
+@media(max-width:560px) {
+  #transaction-modal #tx-entry-fields > .grid.grid-cols-2,
+  #transaction-modal #tx-entry-fields .tx-two-column-row {
+    grid-template-columns:minmax(0,1fr) !important;
+  }
+}
+</style>
+
+
+<style id="fh-tablet-transaction-and-savings-disclosure-v2">
+/* iPad/tablet transaction list: deliberately use a readable two-line row, not the desktop single-line strip. */
+@media (max-width:1180px), (hover:none) and (pointer:coarse) and (max-width:1400px) {
+  #ledger-table-container { display:none !important; }
+  #ledger-mobile-cards,
+  #ledger-mobile-cards:not(.hidden) {
+    display:flex !important;
+    flex-direction:column !important;
+    width:100% !important;
+    min-width:0 !important;
+    gap:0 !important;
+    overflow:hidden !important;
+  }
+  #ledger-mobile-cards.hidden { display:none !important; }
+  #ledger-mobile-cards .ledger-mobile-row {
+    box-sizing:border-box !important;
+    display:grid !important;
+    grid-template-columns:18px minmax(0,1fr) auto !important;
+    grid-template-rows:auto auto auto !important;
+    align-items:center !important;
+    gap:3px 10px !important;
+    width:100% !important;
+    min-width:0 !important;
+    min-height:66px !important;
+    padding:9px 11px !important;
+    border:0 !important;
+    border-bottom:1px solid var(--fh-border) !important;
+    border-radius:0 !important;
+    background:var(--fh-card) !important;
+  }
+  #ledger-mobile-cards .ledger-row-select {
+    grid-column:1 !important;
+    grid-row:1 / 4 !important;
+    align-self:center !important;
+  }
+  #ledger-mobile-cards .ledger-mobile-vendor {
+    grid-column:2 !important;
+    grid-row:1 !important;
+    min-width:0 !important;
+    width:100% !important;
+    white-space:normal !important;
+    overflow-wrap:anywhere !important;
+    text-overflow:clip !important;
+    font-size:.82rem !important;
+    font-weight:700 !important;
+  }
+  #ledger-mobile-cards .ledger-mobile-date {
+    grid-column:2 !important;
+    grid-row:2 !important;
+    width:auto !important;
+    min-width:0 !important;
+    white-space:normal !important;
+    font-size:.68rem !important;
+  }
+  #ledger-mobile-cards .ledger-mobile-subcategory {
+    grid-column:2 !important;
+    grid-row:3 !important;
+    width:auto !important;
+    min-width:0 !important;
+    white-space:normal !important;
+    overflow-wrap:anywhere !important;
+    text-overflow:clip !important;
+    font-size:.68rem !important;
+  }
+  #ledger-mobile-cards .ledger-mobile-amount {
+    grid-column:3 !important;
+    grid-row:1 / 3 !important;
+    align-self:center !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    white-space:nowrap !important;
+    font-size:.82rem !important;
+    text-align:right !important;
+  }
+  #ledger-mobile-cards .ledger-mobile-duplicate {
+    grid-column:3 !important;
+    grid-row:3 !important;
+    justify-self:end !important;
+    white-space:nowrap !important;
+  }
+}
+/* The Date and Account controls stack on iPad mini portrait, avoiding the overlap shown in the screenshot. */
+#transaction-modal #tx-entry-fields > .grid.grid-cols-2 {
+  display:grid !important;
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  gap:12px !important;
+  width:100% !important;
+  min-width:0 !important;
+}
+#transaction-modal #tx-entry-fields > .grid.grid-cols-2 > div {
+  width:100% !important;
+  min-width:0 !important;
+  max-width:100% !important;
+}
+#transaction-modal #tx-entry-fields #tx-date,
+#transaction-modal #tx-entry-fields #tx-account {
+  display:block !important;
+  box-sizing:border-box !important;
+  width:100% !important;
+  min-width:0 !important;
+  max-width:100% !important;
+}
+@media(max-width:900px) {
+  #transaction-modal #tx-entry-fields > .grid.grid-cols-2 {
+    grid-template-columns:minmax(0,1fr) !important;
+  }
+}
+/* One account-level disclosure; its two sibling sections remain independently collapsed until opened. */
+#tab-biweekly .fh-savings-account-details-disclosure {
+  display:block !important;
+  margin-top:12px !important;
+  border-top:1px solid var(--fh-planner-border,var(--fh-ui-border)) !important;
+  padding-top:9px !important;
+}
+#tab-biweekly .fh-savings-account-details-disclosure > summary {
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:8px !important;
+  cursor:pointer !important;
+  list-style:none !important;
+  user-select:none !important;
+  color:var(--fh-planner-text,var(--fh-ui-ink)) !important;
+  font-size:12px !important;
+}
+#tab-biweekly .fh-savings-account-details-disclosure > summary::-webkit-details-marker { display:none !important; }
+#tab-biweekly .fh-savings-account-details-disclosure > summary::marker { content:"" !important; }
+#tab-biweekly .fh-savings-account-details-disclosure > summary > i {
+  color:var(--fh-planner-muted,var(--fh-ui-muted)) !important;
+  font-size:11px !important;
+  transition:transform .15s ease !important;
+}
+#tab-biweekly .fh-savings-account-details-disclosure:not([open]) > summary > i { transform:rotate(-90deg) !important; }
+#tab-biweekly .fh-savings-account-details-disclosure:not([open]) > .fh-savings-allocation-details-flat { display:none !important; }
+#tab-biweekly .fh-savings-account-details-disclosure[open] > .fh-savings-allocation-details-flat {
+  display:flex !important;
+  flex-direction:column !important;
+  gap:12px !important;
+  padding-top:8px !important;
+}
+</style>
+
+
+<script id="fh-tablet-ledger-mode-refresh-v1">
+(function(){
+  function refreshTabletLedgerMode(){
+    if (typeof window.applyLedgerDisplayMode === 'function') {
+      window.applyLedgerDisplayMode();
+    } else if (typeof window.renderLedger === 'function') {
+      window.renderLedger();
+    }
+  }
+  window.addEventListener('resize', refreshTabletLedgerMode, {passive:true});
+  window.addEventListener('orientationchange', function(){
+    window.setTimeout(refreshTabletLedgerMode, 120);
+  }, {passive:true});
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', refreshTabletLedgerMode, {once:true});
+  } else {
+    refreshTabletLedgerMode();
+  }
+})();
+</script>
 
 </body>
 
