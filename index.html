@@ -13353,7 +13353,28 @@ ${acc.name}`);
           const funding=(state.accounts||[]).find(account=>String(account.id)===String(linked.accountId||''));
           if (!funding || funding.type!=='asset') add('error', `A linked payment for “${bill.desc || 'Unnamed bill'}” does not reference a valid asset funding account.`);
         });
-        if (bill.paid && !linkedPayments.length) add('warning', `Scheduled item “${bill.desc || 'Unnamed bill'}” is marked paid but has no linked ledger transaction.`);
+        if (bill.paid && !linkedPayments.length) {
+          if (bill.householdSettlementManaged === true) {
+            const activeHouseholdAllocations = (Array.isArray(bill.householdSettlementAllocations) ? bill.householdSettlementAllocations : []).filter(allocation => {
+              const record = (state.householdSettlements || []).find(item =>
+                String(item.id) === String(allocation.settlementId) &&
+                !item.reversedAt && !['void','reversed'].includes(String(item.status || '').toLowerCase())
+              );
+              return !!(record && record.bankTransactionId &&
+                (state.transactions || []).some(tx => String(tx.id) === String(record.bankTransactionId)) &&
+                Math.max(0, Number(allocation.amountCents) || 0) > 0);
+            });
+            const householdAllocatedCents = activeHouseholdAllocations.reduce((sum, allocation) =>
+              sum + Math.max(0, Number(allocation.amountCents) || 0), 0);
+            if (householdAllocatedCents <= 0) {
+              add('warning', `Scheduled household item “${bill.desc || 'Unnamed bill'}” is marked paid but has no active, transaction-backed household settlement allocation. Review Household Settlement.`);
+            }
+            // A household-managed bill is settled through its allocated share of the
+            // aggregate e-Transfer. It must not also require a direct bill-to-ledger link.
+          } else {
+            add('warning', `Scheduled item “${bill.desc || 'Unnamed bill'}” is marked paid but has no linked ledger transaction.`);
+          }
+        }
         const withinTolerance = isCalendarPaymentWithinTolerance(settlement.paidCents, amountCents);
         if (linkedPayments.length && settlement.paidCents < amountCents && !withinTolerance) add('warning', `Scheduled item “${bill.desc || 'Unnamed bill'}” is partially paid: ${formatFinancial(settlement.paidCents/100)} recorded of ${formatFinancial(amountCents/100)}; ${formatFinancial((amountCents-settlement.paidCents)/100)} remains.`);
         if (settlement.paidCents > amountCents && !withinTolerance) add('warning', `Scheduled item “${bill.desc || 'Unnamed bill'}” is overpaid by ${formatFinancial((settlement.paidCents-amountCents)/100)}.`);
@@ -13434,10 +13455,11 @@ ${acc.name}`);
         let historyCents = 0;
         (bucket.history || []).forEach(entry => {
           const cents = zbbMoneyCents(entry.amount);
-          if (entry.type === 'opening' || entry.type === 'allocation' || entry.type === 'transfer-in') historyCents += cents;
+          if (entry.type === 'opening' || entry.type === 'opening-balance' || entry.type === 'allocation' || entry.type === 'transfer-in') historyCents += cents;
           else if (entry.type === 'release' || entry.type === 'transfer-out') historyCents -= cents;
+          else if (entry.type === 'reconciliation-adjustment') historyCents += entry.direction === 'decrease' ? -cents : cents;
         });
-        if ((bucket.history || []).length && Math.abs(historyCents - balanceCents) > 1) add('warning', `Sinking-fund bucket “${bucket.name}” history totals ${formatFinancial(historyCents/100)} but its stored balance is ${formatFinancial(balanceCents/100)}. Review the activity history.`);
+        if ((bucket.history || []).length && Math.abs(historyCents - balanceCents) > 1) add('warning', `Sinking-fund bucket “${bucket.name}” history totals ${formatFinancial(historyCents/100)} but its stored balance is ${formatFinancial(balanceCents/100)}. Open Paycheque Planner → Savings & Reserves → Account details → Bucket balances & management → Activity history to inspect the dated entries and reconciliation difference.`);
       });
 
       // Available cash must exclude virtual sinking-fund allocations first, then
@@ -15498,6 +15520,51 @@ ${acc.name}`);
     }
     window.updateSavingsPaychequeOverride = updateSavingsPaychequeOverride;
 
+    window.reconcileSinkingBucketHistory = function(bucketId) {
+      const bucket = getSinkingBucketById(bucketId);
+      if (!bucket) { alert('That sinking-fund bucket could not be found. Refresh the planner and try again.'); return; }
+      const history = Array.isArray(bucket.history) ? bucket.history : [];
+      const deltaFor = entry => {
+        const cents = zbbMoneyCents(entry?.amount);
+        if (['opening','opening-balance','allocation','transfer-in'].includes(String(entry?.type || ''))) return cents;
+        if (['release','transfer-out'].includes(String(entry?.type || ''))) return -cents;
+        if (entry?.type === 'reconciliation-adjustment') return entry.direction === 'decrease' ? -cents : cents;
+        return null;
+      };
+      if (history.some(entry => deltaFor(entry) === null)) {
+        alert('This bucket contains an activity type that FinHub cannot include in the reconciliation total. Review the legacy entry before recording an adjustment.');
+        return;
+      }
+      const historyCents = history.reduce((sum, entry) => sum + deltaFor(entry), 0);
+      const storedCents = zbbMoneyCents(bucket.balance);
+      const differenceCents = storedCents - historyCents;
+      if (Math.abs(differenceCents) <= 1) {
+        alert('This bucket history already agrees with its stored balance. No adjustment is needed.');
+        return;
+      }
+      const direction = differenceCents > 0 ? 'increase' : 'decrease';
+      const amountLabel = formatFinancial(Math.abs(differenceCents)/100);
+      const reason = String(prompt(
+        `Reconcile “${bucket.name}” to its stored balance?\n\nHistory total: ${formatFinancial(historyCents/100)}\nStored balance: ${formatFinancial(storedCents/100)}\nAdjustment: ${differenceCents > 0 ? '+' : '−'}${amountLabel}\n\nThis will add an activity-history adjustment only. The stored balance will not change.\n\nEnter the reason for this adjustment:`
+      ) || '').trim();
+      if (!reason) return;
+      if (!confirm(`Record a ${differenceCents > 0 ? 'positive' : 'negative'} history adjustment of ${amountLabel} for “${bucket.name}”? The stored balance remains ${formatFinancial(storedCents/100)}.`)) return;
+      captureUndo('Reconcile sinking-fund activity history');
+      bucket.history = history.slice();
+      bucket.history.unshift({
+        id: sinkingBucketId(),
+        date: new Date().toISOString().slice(0,10),
+        type: 'reconciliation-adjustment',
+        amount: Math.abs(differenceCents)/100,
+        direction,
+        note: reason,
+        source: 'month-end-reconciliation'
+      });
+      saveData();
+      renderZbbPlanner();
+      if (typeof renderFinancialReviewExceptionRegister === 'function') renderFinancialReviewExceptionRegister();
+    };
+
     function renderSavingsAllocationSummary(zbb, cycle) {
       const host = document.getElementById('fh-savings-allocation-summary');
       if (!host) return;
@@ -15587,6 +15654,60 @@ ${acc.name}`);
               const bucketId = esc(bucket.id);
               const bName = esc(bucket.name || 'Savings bucket');
               const bAmount = money(bucket.balance);
+              const activity = Array.isArray(bucket.history) ? bucket.history.slice() : [];
+              const historyDeltaCents = entry => {
+                const cents = zbbMoneyCents(entry?.amount);
+                if (['opening','opening-balance','allocation','transfer-in'].includes(String(entry?.type || ''))) return cents;
+                if (['release','transfer-out'].includes(String(entry?.type || ''))) return -cents;
+                if (entry?.type === 'reconciliation-adjustment') return entry.direction === 'decrease' ? -cents : cents;
+                return null;
+              };
+              const historyTotalCents = activity.reduce((sum, entry) => {
+                const delta = historyDeltaCents(entry);
+                return sum + (delta === null ? 0 : delta);
+              }, 0);
+              const storedBalanceCents = zbbMoneyCents(bucket.balance);
+              const historyDifferenceCents = storedBalanceCents - historyTotalCents;
+              let runningHistoryCents = 0;
+              const historyRows = activity.slice().reverse().map(entry => {
+                const delta = historyDeltaCents(entry);
+                if (delta !== null) runningHistoryCents += delta;
+                const typeLabels = {
+                  opening:'Opening balance', 'opening-balance':'Opening balance', allocation:'Allocation', release:'Release',
+                  'transfer-in':'Transfer in', 'transfer-out':'Transfer out',
+                  'reconciliation-adjustment':'Reconciliation adjustment'
+                };
+                const label = typeLabels[entry?.type] || `Unrecognized activity (${String(entry?.type || 'unknown')})`;
+                const amountLabel = delta === null ? 'Not included' : `${delta < 0 ? '−' : '+'}${money(Math.abs(delta)/100)}`;
+                const canEdit = ['allocation','release'].includes(String(entry?.type || ''));
+                const note = String(entry?.note || '').trim();
+                const dateLabel = entry?.date ? formatDateMDY(entry.date) : 'Date not recorded';
+                return `<div class="fh-bucket-history-entry">
+                  <div class="min-w-0">
+                    <strong>${esc(label)}</strong>
+                    <small>${esc(dateLabel)}${note ? ` · ${esc(note)}` : ''}</small>
+                  </div>
+                  <div class="fh-bucket-history-values">
+                    <strong class="accounting-num">${amountLabel}</strong>
+                    <small>Running: ${money(runningHistoryCents/100)}</small>
+                    ${canEdit ? `<button type="button" onclick="openSinkingBucketActivityEdit('${bucketId}','${esc(entry.id)}')">Edit</button>` : ''}
+                  </div>
+                </div>`;
+              }).join('');
+              const hasDifference = Math.abs(historyDifferenceCents) > 1;
+              const historyDisclosure = `<details class="fh-bucket-history-register">
+                <summary>Activity history · ${activity.length} ${activity.length === 1 ? 'entry' : 'entries'} <span class="accounting-num">History ${money(historyTotalCents/100)}</span></summary>
+                <div class="fh-bucket-history-body">
+                  <div class="fh-bucket-history-recon">
+                    <div><small>History total</small><strong class="accounting-num">${money(historyTotalCents/100)}</strong></div>
+                    <div><small>Stored balance</small><strong class="accounting-num">${money(storedBalanceCents/100)}</strong></div>
+                    <div><small>Difference</small><strong class="accounting-num ${hasDifference ? 'is-different' : 'is-matched'}">${money(historyDifferenceCents/100)}</strong></div>
+                  </div>
+                  ${historyRows || '<p class="text-xs text-gray-500">No activity has been recorded for this bucket yet.</p>'}
+                  ${activity.some(entry => historyDeltaCents(entry) === null) ? '<p class="fh-bucket-history-note">One or more legacy activity types are not included in the calculated history total. Review those entries before reconciling.</p>' : ''}
+                  ${hasDifference ? `<button type="button" class="fh-bucket-history-adjust" onclick="reconcileSinkingBucketHistory('${bucketId}')">Record adjustment to match stored balance</button><p class="fh-bucket-history-note">This does not change the stored balance. It adds a dated, explained adjustment to the activity history, and should only be used after reviewing the entries above.</p>` : '<p class="fh-bucket-history-note is-matched">History agrees with the stored bucket balance.</p>'}
+                </div>
+              </details>`;
               return `<div class="fh-savings-allocation-bucket-line">
                 <div class="fh-savings-allocation-bucket-main"><strong>${bName}</strong><strong class="accounting-num">${bAmount}</strong></div>
                 <div class="fh-savings-allocation-bucket-actions">
@@ -15594,17 +15715,22 @@ ${acc.name}`);
                   <button type="button" onclick="openSinkingBucketActivityModal('${bucketId}','transfer')" title="Move funds from ${bName} to another bucket">Move</button>
                   <button type="button" onclick="openSinkingBucketActivityModal('${bucketId}','release')" title="Release funds from ${bName} back to unallocated">Release</button>
                 </div>
+                ${historyDisclosure}
               </div>`;
             }).join('')
           : group.items.map(item => `<div class="fh-savings-allocation-bucket-line"><div class="fh-savings-allocation-bucket-main"><strong>${esc(item.name || 'Savings allocation')}</strong><strong class="accounting-num">${money(item.savedBal)}</strong></div><span class="fh-savings-account-unlinked">No bucket ledger linked</span></div>`).join('');
-        const allocationDisclosureKey = String(account?.id || group.items[0]?.id || index);
-        const allocationDisclosureOpen = !!(state.savingsAllocationExpanded && state.savingsAllocationExpanded[allocationDisclosureKey]);
-        const bucketBreakdown = `<details class="fh-savings-allocation-breakdown" data-savings-allocation-disclosure="${esc(allocationDisclosureKey)}" ${allocationDisclosureOpen ? 'open' : ''}><summary aria-label="Show ${esc(title)} account allocation details" title="Show account allocation details"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i><span>Account details</span></summary><div class="fh-savings-allocation-breakdown-body">
-          ${allocationLineRows ? `<details class="fh-savings-subsection-disclosure" open><summary><span>Paycheque contribution plans</span><span class="fh-savings-subsection-count">${allocationLineItems.length}</span></summary><div class="fh-savings-allocation-lines-visible">${allocationLineRows}</div></details>` : ''}
-<details class="fh-savings-subsection-disclosure" open><summary><span>Bucket balances &amp; management</span><span class="fh-savings-subsection-count">${group.buckets.length}</span></summary><div class="fh-savings-allocation-bucket-management">
-          ${bucketRows || '<span class="fh-savings-account-unlinked">No linked buckets</span>'}
-          <div class="fh-savings-allocation-account-actions"><button type="button" onclick="openSinkingBucketModalForAccount('${esc(account?.id || '')}')">Add bucket</button>${account ? `<button type="button" onclick="unlinkSavingsAllocationAccount('${esc(account.id)}')">Unlink account</button>` : ''}</div>
-        </div></div></details></div></details>`;
+        const bucketBreakdown = `<div class="fh-savings-allocation-details-flat">
+          ${allocationLineRows ? `<details class="fh-savings-flat-disclosure fh-savings-flat-plans"><summary class="fh-savings-flat-section-heading"><strong>Paycheque contribution plans</strong><span>${allocationLineItems.length}</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary><div class="fh-savings-flat-disclosure-body"><div class="fh-savings-allocation-lines-visible">${allocationLineRows}</div></div></details>` : ''}
+          <details class="fh-savings-flat-disclosure fh-savings-flat-buckets">
+            <summary class="fh-savings-flat-section-heading"><strong>Bucket balances &amp; management</strong><span>${group.buckets.length}</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+            <div class="fh-savings-flat-disclosure-body">
+              <div class="fh-savings-allocation-bucket-management">
+                ${bucketRows || '<span class="fh-savings-account-unlinked">No linked buckets</span>'}
+                <div class="fh-savings-allocation-account-actions"><button type="button" onclick="openSinkingBucketModalForAccount('${esc(account?.id || '')}')">Add bucket</button>${account ? `<button type="button" onclick="unlinkSavingsAllocationAccount('${esc(account.id)}')">Unlink account</button>` : ''}</div>
+              </div>
+            </div>
+          </details>
+        </div>`;
         const accountControl = account
           ? `<button type="button" class="fh-savings-account-link" onclick="openAccountDetail('${esc(account.id)}')">${esc(title)}</button>`
           : `<span class="fh-savings-account-unlinked">${esc(title)}</span>`;
@@ -15630,15 +15756,6 @@ ${acc.name}`);
         </div>
         <div class="fh-savings-allocation-grand-total"><strong>Total allocated this paycheque</strong><strong class="accounting-num">${money(total)}</strong></div>
         `;
-      host.querySelectorAll('details[data-savings-allocation-disclosure]').forEach(details => {
-        details.addEventListener('toggle', () => {
-          const key = details.dataset.savingsAllocationDisclosure;
-          if (!key) return;
-          if (!state.savingsAllocationExpanded || typeof state.savingsAllocationExpanded !== 'object') state.savingsAllocationExpanded = {};
-          state.savingsAllocationExpanded[key] = details.open;
-          saveData();
-        });
-      });
     }
 
     function renderZbbPlanner() {
@@ -44663,6 +44780,86 @@ html.dark body[data-finhub-theme] #tab-biweekly .fh-extra-debt-contribution-titl
   #tab-dashboard [data-dashboard-block="spending"] .fh-spending-scroll-indicator-thumb { transition:none; }
 }
 </style>
+
+<style id="fh-paycheque-overview-divider-soft-final">
+/* Final override: the KPI separators were hard-coded in the stable-header
+   block, so theme token changes could not soften them. Blend the theme border
+   into the card surface to keep the separators visible but deliberately quiet. */
+#tab-biweekly .fh-overview-card + .fh-overview-card {
+  border-left: 1px solid color-mix(in srgb, var(--fh-planner-border, #cbd5e1) 24%, var(--fh-planner-card, #ffffff)) !important;
+}
+@media (max-width: 760px) {
+  #tab-biweekly .fh-overview-card + .fh-overview-card {
+    border-left: 0 !important;
+    border-top: 1px solid color-mix(in srgb, var(--fh-planner-border, #cbd5e1) 24%, var(--fh-planner-card, #ffffff)) !important;
+  }
+}
+</style>
+
+<style id="fh-month-end-sinking-history-register-v1">
+#tab-biweekly .fh-bucket-history-register{grid-column:1/-1;width:100%;margin-top:5px;border-top:1px solid var(--fh-planner-border,var(--fh-ui-border));padding-top:6px;font-size:10px;color:var(--fh-planner-muted,var(--fh-muted))}
+#tab-biweekly .fh-bucket-history-register>summary{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;cursor:pointer;font-weight:700}
+#tab-biweekly .fh-bucket-history-body{display:flex;flex-direction:column;gap:6px;padding:8px 2px 2px}
+#tab-biweekly .fh-bucket-history-recon{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px;border:1px solid var(--fh-planner-border,var(--fh-ui-border));border-radius:8px;background:color-mix(in srgb,var(--fh-planner-panel,transparent) 55%,transparent)}
+#tab-biweekly .fh-bucket-history-recon>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+#tab-biweekly .fh-bucket-history-recon small,.fh-bucket-history-entry small{font-size:9px;color:var(--fh-planner-muted,var(--fh-muted));overflow-wrap:anywhere}
+#tab-biweekly .fh-bucket-history-recon strong{font-size:11px;color:var(--fh-planner-text,var(--fh-text))}
+#tab-biweekly .fh-bucket-history-recon .is-different{color:var(--fh-planner-warning,#b7791f)}
+#tab-biweekly .fh-bucket-history-recon .is-matched{color:var(--fh-planner-success,#16836f)}
+#tab-biweekly .fh-bucket-history-entry{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:6px 2px;border-bottom:1px solid var(--fh-planner-border,var(--fh-ui-border))}
+#tab-biweekly .fh-bucket-history-entry>div:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+#tab-biweekly .fh-bucket-history-entry>div:first-child strong{font-size:10px;color:var(--fh-planner-text,var(--fh-text))}
+#tab-biweekly .fh-bucket-history-values{display:flex;flex-direction:column;align-items:flex-end;gap:2px;white-space:nowrap}
+#tab-biweekly .fh-bucket-history-values>strong{font-size:10px;color:var(--fh-planner-text,var(--fh-text))}
+#tab-biweekly .fh-bucket-history-values button{font-size:9px;text-decoration:underline;color:var(--fh-planner-accent,var(--fh-primary))}
+#tab-biweekly .fh-bucket-history-adjust{align-self:flex-start;border:1px solid var(--fh-planner-border,var(--fh-ui-border));border-radius:7px;padding:6px 9px;font-size:10px;font-weight:700;color:var(--fh-planner-text,var(--fh-text));background:var(--fh-planner-panel-2,transparent)}
+#tab-biweekly .fh-bucket-history-note{font-size:9px;line-height:1.4;color:var(--fh-planner-muted,var(--fh-muted))}
+#tab-biweekly .fh-bucket-history-note.is-matched{color:var(--fh-planner-success,#16836f)}
+@media(max-width:560px){#tab-biweekly .fh-bucket-history-recon{grid-template-columns:1fr}#tab-biweekly .fh-bucket-history-entry{gap:5px}}
+</style>
+
+
+<style id="fh-savings-flat-account-layout-v1">
+/* Flatten Savings & Reserves: plans and buckets are visible directly in each account card. */
+#tab-biweekly .fh-savings-allocation-details-flat{display:flex!important;flex-direction:column!important;gap:14px!important;margin-top:12px!important;min-width:0!important}
+#tab-biweekly .fh-savings-flat-section{display:flex!important;flex-direction:column!important;gap:7px!important;min-width:0!important;padding-top:11px!important;border-top:1px solid var(--fh-planner-border,var(--fh-ui-border))!important}
+#tab-biweekly .fh-savings-flat-section-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;color:var(--fh-planner-text,var(--fh-ui-ink))!important;font-size:12px!important;font-weight:800!important}
+#tab-biweekly .fh-savings-flat-section-heading>span{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:20px!important;height:20px!important;padding:0 6px!important;border-radius:999px!important;background:var(--fh-planner-panel-2,var(--fh-ui-raised))!important;color:var(--fh-planner-muted,var(--fh-ui-muted))!important;font-size:10px!important;font-weight:750!important}
+#tab-biweekly .fh-savings-allocation-lines-visible,#tab-biweekly .fh-savings-allocation-bucket-management{display:flex!important;flex-direction:column!important;gap:0!important;min-width:0!important}
+#tab-biweekly .fh-savings-allocation-plan-line{padding:10px 2px!important;border-bottom:1px solid var(--fh-planner-border,var(--fh-ui-border))!important}
+#tab-biweekly .fh-savings-allocation-plan-line:last-child{border-bottom:0!important}
+#tab-biweekly .fh-savings-allocation-bucket-line{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;gap:8px 12px!important;padding:10px 2px!important}
+#tab-biweekly .fh-savings-allocation-bucket-line>.fh-bucket-history-register{grid-column:1/-1!important}
+#tab-biweekly .fh-savings-allocation-bucket-main{min-width:0!important}
+#tab-biweekly .fh-savings-allocation-bucket-actions{flex-wrap:wrap!important;justify-content:flex-end!important}
+#tab-biweekly .fh-savings-allocation-account-actions{padding-top:10px!important;margin-top:5px!important}
+#tab-biweekly .fh-savings-allocation-card{overflow:visible!important}
+#tab-biweekly .fh-bucket-history-register{margin-top:4px!important}
+@media(max-width:560px){
+ #tab-biweekly .fh-savings-allocation-card{padding:13px!important}
+ #tab-biweekly .fh-savings-allocation-bucket-line{grid-template-columns:minmax(0,1fr)!important}
+ #tab-biweekly .fh-savings-allocation-bucket-actions{justify-content:flex-start!important}
+ #tab-biweekly .fh-savings-allocation-plan-line .flex.flex-wrap.items-center{align-items:flex-start!important}
+}
+</style>
+
+
+<style id="fh-savings-independent-collapsible-sections-v1">
+/* Independent sibling disclosures: no parent account-details dropdown and no nested plan/bucket accordions. */
+#tab-biweekly .fh-savings-flat-disclosure{display:block!important;min-width:0!important;border-top:1px solid var(--fh-planner-border,var(--fh-ui-border))!important;padding-top:11px!important}
+#tab-biweekly .fh-savings-flat-disclosure>summary{list-style:none!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;cursor:pointer!important;user-select:none!important}
+#tab-biweekly .fh-savings-flat-disclosure>summary::-webkit-details-marker{display:none!important}
+#tab-biweekly .fh-savings-flat-disclosure>summary::marker{content:""!important}
+#tab-biweekly .fh-savings-flat-disclosure>summary>strong{font-size:12px!important;font-weight:800!important;color:var(--fh-planner-text,var(--fh-ui-ink))!important}
+#tab-biweekly .fh-savings-flat-disclosure>summary>span{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:20px!important;height:20px!important;padding:0 6px!important;border-radius:999px!important;background:var(--fh-planner-panel-2,var(--fh-ui-raised))!important;color:var(--fh-planner-muted,var(--fh-ui-muted))!important;font-size:10px!important;font-weight:750!important;margin-left:auto!important}
+#tab-biweekly .fh-savings-flat-disclosure>summary>i{font-size:11px!important;color:var(--fh-planner-muted,var(--fh-ui-muted))!important;transition:transform .15s ease!important}
+#tab-biweekly .fh-savings-flat-disclosure:not([open])>summary>i{transform:rotate(-90deg)!important}
+#tab-biweekly .fh-savings-flat-disclosure-body{padding-top:7px!important;min-width:0!important}
+#tab-biweekly .fh-savings-flat-disclosure:not([open])>.fh-savings-flat-disclosure-body{display:none!important}
+#tab-biweekly .fh-savings-flat-section-heading{margin:0!important}
+#tab-biweekly .fh-savings-allocation-details-flat{gap:12px!important}
+</style>
+
 </body>
 
 <style id="finhub-v241-unified-bills-funding-layout">
