@@ -44860,6 +44860,88 @@ html.dark body[data-finhub-theme] #tab-biweekly .fh-extra-debt-contribution-titl
 #tab-biweekly .fh-savings-allocation-details-flat{gap:12px!important}
 </style>
 
+
+<style id="fh-debt-responsive-layout-v1">
+/* Debt Overview responsive header: switch before the header controls squeeze the title column. */
+#tab-debt{box-sizing:border-box;min-width:0;width:100%}
+#tab-debt>.fh-page-header{box-sizing:border-box;min-width:0;width:100%}
+#tab-debt .fh-page-header-copy{box-sizing:border-box;min-width:0;max-width:100%}
+#tab-debt .fh-page-header-title{max-width:100%;overflow-wrap:normal;word-break:normal;white-space:normal}
+#tab-debt .fh-page-header-description{max-width:100%;overflow-wrap:break-word}
+#tab-debt .fh-page-header-control{box-sizing:border-box;min-width:0;max-width:100%}
+#tab-debt .fh-page-header-select{min-width:0;max-width:100%}
+#tab-debt .fh-summary-grid,
+#tab-debt .fh-summary-card,
+#tab-debt .fh-disclosure{min-width:0;max-width:100%;box-sizing:border-box}
+
+/* At tablet and narrow desktop widths, put the controls below the heading
+   instead of allowing the fixed-width action/filter group to crush the copy. */
+@media(max-width:1100px){
+  #tab-debt>.fh-page-header{
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    justify-content:flex-start!important;
+    gap:14px!important;
+  }
+  #tab-debt>.fh-page-header>.fh-page-header-copy{
+    flex:0 0 auto!important;
+    width:100%!important;
+  }
+  #tab-debt>.fh-page-header>div:last-child{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    align-items:stretch!important;
+    justify-content:stretch!important;
+    gap:10px!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    flex:0 0 auto!important;
+  }
+  #tab-debt>.fh-page-header>div:last-child>.fh-action-button{
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:44px!important;
+    white-space:normal!important;
+    text-align:center!important;
+    box-sizing:border-box!important;
+  }
+  #tab-debt>.fh-page-header>div:last-child>.fh-page-header-control{
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+  }
+  #tab-debt>.fh-page-header>div:last-child>.fh-page-header-control select{
+    width:100%!important;
+    min-width:0!important;
+  }
+}
+
+/* Keep summary cards readable in the tablet range; stack on phones. */
+@media(min-width:768px) and (max-width:1100px){
+  #tab-debt #debt-report-summary{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+}
+@media(max-width:767px){
+  #tab-debt #debt-report-summary{
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+  #tab-debt .fh-summary-card{padding:14px!important}
+  #tab-debt .fh-summary-card-value{font-size:1.35rem!important;line-height:1.7rem!important}
+  #tab-debt .fh-disclosure-trigger{align-items:flex-start!important;gap:8px!important;flex-wrap:wrap!important}
+  #tab-debt .fh-disclosure-trigger .global-collapsible-description{
+    flex:1 1 100%!important;
+    max-width:100%!important;
+    text-align:left!important;
+  }
+}
+</style>
+
 </body>
 
 <style id="finhub-v241-unified-bills-funding-layout">
