@@ -5685,6 +5685,86 @@ body[data-theme="dark"][data-finhub-theme] #recurrence-delete-choice-modal .fh-r
   display: none !important;
 }
 </style>
+
+<style id="finhub-vendor-cleanup-modal-refinement">
+/* Vendor cleanup rule: compact, consistently padded dialog instead of a full-width strip. */
+#vendor-rule-modal {
+  padding: 1rem !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+#vendor-rule-modal > .fh-modal-surface {
+  box-sizing: border-box !important;
+  width: min(100%, 38rem) !important;
+  max-width: 38rem !important;
+  min-width: 0 !important;
+  max-height: calc(100dvh - 2rem) !important;
+  overflow-y: auto !important;
+  padding: 1.25rem !important;
+  border-radius: 1rem !important;
+  display: block !important;
+}
+#vendor-rule-modal > .fh-modal-surface > h3 {
+  margin: 0 0 1.1rem !important;
+  padding: 0 0 .85rem !important;
+  border-bottom: 1px solid var(--fh-modal-border, #cbd5e1) !important;
+  font-size: 1.05rem !important;
+  line-height: 1.35 !important;
+  font-weight: 750 !important;
+}
+#vendor-rule-modal form { display: flex !important; flex-direction: column !important; gap: .95rem !important; }
+#vendor-rule-modal form > div { min-width: 0; }
+#vendor-rule-modal form label { display: block; margin-bottom: .35rem !important; color: var(--fh-design-muted, #526477) !important; font-size: .75rem !important; font-weight: 700 !important; line-height: 1.35 !important; }
+#vendor-rule-modal input:not([type="hidden"]),
+#vendor-rule-modal select {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 2.75rem !important;
+  box-sizing: border-box !important;
+  padding: .65rem .8rem !important;
+  border-radius: .7rem !important;
+  font-size: .875rem !important;
+  line-height: 1.35 !important;
+}
+#vendor-rule-modal form > p {
+  margin: -.1rem 0 0 !important;
+  color: var(--fh-design-muted, #64748b) !important;
+  font-size: .7rem !important;
+  line-height: 1.5 !important;
+}
+#vendor-rule-modal form > .flex {
+  display: flex !important;
+  gap: .65rem !important;
+  padding-top: .2rem !important;
+}
+#vendor-rule-modal form > .flex button {
+  min-height: 2.65rem !important;
+  padding: .65rem .9rem !important;
+  border-radius: .7rem !important;
+  font-size: .82rem !important;
+  font-weight: 750 !important;
+}
+#vendor-rule-modal form > .flex button[type="submit"] {
+  background: #078bb5 !important;
+  color: #fff !important;
+  border: 1px solid #06779c !important;
+  box-shadow: 0 2px 5px rgba(7, 139, 181, .2) !important;
+}
+#vendor-rule-modal form > .flex button[type="submit"]:hover { background: #06769b !important; }
+#vendor-rule-modal form > .flex button:focus-visible,
+#vendor-rule-modal input:focus-visible,
+#vendor-rule-modal select:focus-visible { outline: 2px solid #078bb5 !important; outline-offset: 2px !important; }
+html.dark #vendor-rule-modal form label,
+html.dark #vendor-rule-modal form > p { color: var(--fh-design-muted, #b7c5d3) !important; }
+@media (max-width: 520px) {
+  #vendor-rule-modal { padding: .65rem !important; }
+  #vendor-rule-modal > .fh-modal-surface { width: 100% !important; padding: 1rem !important; }
+  #vendor-rule-modal form > .flex { flex-direction: column-reverse !important; }
+  #vendor-rule-modal form > .flex button { width: 100% !important; }
+}
+</style>
+
 </head>
 <body class="bg-gray-100 dark:bg-gray-950 text-gray-900 dark:text-gray-100 min-h-screen flex flex-col md:flex-row transition-colors duration-200 relative" id="app-body">
 <!-- UNDO TOAST NOTIFICATION -->
@@ -21776,6 +21856,86 @@ No payment links or balance changes were retained.`);
         }
         return rows;
       }
+
+      if(bank==='eq'){
+        // EQ Bank statements use separate Date, Description, Withdrawals,
+        // Deposits and Balance columns. Read the transaction amount from its
+        // column, not from a flattened text line: PDF.js can split "- $100.00"
+        // into separate "-" and "$100.00" text items.
+        let activeDate='',pendingDesc='';
+        const labelOf=value=>String(value||'').trim().replace(/\s+/g,' ').toLowerCase();
+        const center=it=>Number(it.transform?.[4]||0)+Math.max(0,Number(it.width||0))/2;
+        for(const page of pages){
+          const source=(page.rows||[]).flatMap(r=>r.items||[]).filter(it=>String(it.str||'').trim());
+          const sorted=source.slice().sort((a,b)=>Number(b.transform?.[5]||0)-Number(a.transform?.[5]||0)||Number(a.transform?.[4]||0)-Number(b.transform?.[4]||0));
+          const lines=[];
+          for(const it of sorted){
+            const y=Number(it.transform?.[5]||0);
+            let line=lines.find(v=>Math.abs(v.y-y)<=3.5);
+            if(!line){line={y,items:[]};lines.push(line);}
+            line.items.push(it);
+            line.y=line.items.reduce((n,v)=>n+Number(v.transform?.[5]||0),0)/line.items.length;
+          }
+          lines.sort((a,b)=>b.y-a.y);
+          const headerLabels={date:[],description:[],withdrawals:[],deposits:[],balance:[]};
+          for(const it of source){
+            const label=labelOf(it.str);
+            if(Object.prototype.hasOwnProperty.call(headerLabels,label))headerLabels[label].push(it);
+          }
+          let header=null,best=Infinity;
+          for(const d of headerLabels.date)for(const desc of headerLabels.description)
+          for(const w of headerLabels.withdrawals)for(const dep of headerLabels.deposits)
+          for(const bal of headerLabels.balance){
+            const ys=[d,desc,w,dep,bal].map(v=>Number(v.transform?.[5]||0));
+            const xs=[d,desc,w,dep,bal].map(center);
+            const spread=Math.max(...ys)-Math.min(...ys);
+            if(!(xs[0]<xs[1]&&xs[1]<xs[2]&&xs[2]<xs[3]&&xs[3]<xs[4])||spread>14)continue;
+            const score=spread+(Math.max(...ys)-Math.min(...ys));
+            if(score<best){best=score;header={y:ys.reduce((a,b)=>a+b,0)/ys.length,items:{d,desc,w,dep,bal},xs};}
+          }
+          if(!header)throw new Error('EQ Bank transaction table columns could not be identified on page '+page.page+'.');
+          const h=header.items;
+          const dateDesc=(Number(h.d.transform?.[4]||0)+Number(h.d.width||0)+Number(h.desc.transform?.[4]||0))/2;
+          const descWithdrawal=Number(h.w.transform?.[4]||0)-8;
+          const withdrawalDeposit=(Number(h.w.transform?.[4]||0)+Number(h.w.width||0)+Number(h.dep.transform?.[4]||0))/2;
+          const depositBalance=Number(h.bal.transform?.[4]||0)-8;
+          const parseColumnAmount=items=>{
+            if(!items.length)return null;
+            const raw=items.slice().sort((a,b)=>Number(a.transform?.[4]||0)-Number(b.transform?.[4]||0)).map(it=>String(it.str||'').trim()).join(' ');
+            const match=raw.match(/[\d,]+\.\d{2}/);
+            if(!match)return null;
+            const amount=Number(match[0].replace(/,/g,''));
+            return Number.isFinite(amount)&&amount>0?amount:null;
+          };
+          for(const line of lines){
+            if(line.y>header.y+10)continue;
+            const items=line.items.slice().sort((a,b)=>Number(a.transform?.[4]||0)-Number(b.transform?.[4]||0));
+            const dateItems=items.filter(it=>center(it)<dateDesc);
+            const descItems=items.filter(it=>center(it)>=dateDesc&&center(it)<descWithdrawal);
+            const withdrawalItems=items.filter(it=>center(it)>=descWithdrawal&&center(it)<withdrawalDeposit);
+            const depositItems=items.filter(it=>center(it)>=withdrawalDeposit&&center(it)<depositBalance);
+            const dateText=dateItems.map(it=>it.str||'').join(' ').replace(/\s+/g,' ').trim();
+            const dateMatch=dateText.match(/\b([A-Za-z]{3}\s+\d{1,2})\b/);
+            if(dateMatch)activeDate=pdfDateValue(dateMatch[1],year);
+            let desc=descItems.map(it=>it.str||'').join(' ').replace(/\s+/g,' ').trim();
+            if(/^(Date|Description|Withdrawals|Deposits|Balance)$/i.test(desc))desc='';
+            const withdrawal=parseColumnAmount(withdrawalItems);
+            const deposit=parseColumnAmount(depositItems);
+            if(withdrawal!==null||deposit!==null){
+              const description=[pendingDesc,desc].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
+              if(activeDate&&description&&!/^(Opening|Closing) Balance/i.test(description)){
+                if(withdrawal!==null)add(activeDate,description,withdrawal,'Expense');
+                if(deposit!==null)add(activeDate,description,deposit,'Income');
+              }
+              pendingDesc='';
+            }else if(desc&&!/^(Opening|Closing) Balance/i.test(desc)){
+              pendingDesc=(pendingDesc+' '+desc).replace(/\s+/g,' ').trim();
+            }
+          }
+        }
+        return rows;
+      }
+
       const lines=pages.flatMap(p=>p.rows.map(r=>r.text));let activeDate='',activeDesc='';
       for(const line of lines){let m;
         if(bank==='visa'){m=line.match(/^\s*\d{3}\s+([A-Za-z]{3}\s+\d{1,2})\s+([A-Za-z]{3}\s+\d{1,2})\s+(.+?)\s+([\d,]+\.\d{2}-?)\s*$/);if(m){const a=pdfAmount(m[4]);add(pdfDateValue(m[2],year),m[3],a,a<0?'Income':'Expense');}continue;}
@@ -21788,9 +21948,77 @@ No payment links or balance changes were retained.`);
         add(activeDate,desc,Math.abs(amt),type);activeDesc='';
       }return rows;
     }
-    async function importPdfStatement(file,host){if(host)host.innerHTML='<div class="rounded-xl border border-indigo-300/50 bg-indigo-500/5 p-3 text-xs"><strong>Reading PDF statement…</strong><p class="mt-1">Extracting text and identifying the bank. Nothing is imported yet.</p></div>';try{const lib=await loadPdfJsLibrary();const doc=await lib.getDocument({data:await file.arrayBuffer()}).promise;const pages=[];for(let i=1;i<=doc.numPages;i++){const page=await doc.getPage(i);pages.push({page:i,rows:pdfRowsFromItems((await page.getTextContent()).items)});}const text=pages.flatMap(p=>p.rows.map(r=>r.text)).join('\n');const yearMatch=text.match(/(?:October|September|November|December|January|February|March|April|May|June|July|August)\s+\d{4}|From\s+[A-Za-z]+\s+\d{1,2},?\s+(20\d{2})/i);const year=(yearMatch?.[1]&&/^20/.test(yearMatch[1]))?Number(yearMatch[1]):Number((text.match(/20\d{2}/)||['2026'])[0]);let bank='';if(/Royal Bank of Canada|RBC personal banking/i.test(text))bank='rbc';else if(/Scotiabank.*Visa|Scene\+.*Visa/i.test(text))bank='visa';else if(/Scotiabank|Your Basic Banking account/i.test(text))bank='scotia';else if(/EQ Bank|Equitable Bank|Main Hub Account/i.test(text))bank='eq';if(!bank)throw new Error('Bank not recognized.');const rows=parsePdfStatementRows(pages,bank,year);if(!rows.length)throw new Error('The bank was recognized, but no transaction rows could be confidently extracted. No data was imported.');if(bank==='rbc'){const flat=text.replace(/\s+/g,' ');const depMatch=flat.match(/Total deposits into your account\s*\+?\s*\$?\s*([\d,]+\.\d{2})/i);const wdMatch=flat.match(/Total withdrawals from your account\s*-?\s*\$?\s*([\d,]+\.\d{2})/i);if(depMatch&&wdMatch){const expectedIncome=Number(depMatch[1].replace(/,/g,'')),expectedExpense=Number(wdMatch[1].replace(/,/g,''));const actualIncome=rows.filter(r=>r.type==='Income').reduce((a,r)=>a+r.amount,0),actualExpense=rows.filter(r=>r.type==='Expense').reduce((a,r)=>a+r.amount,0);if(Math.abs(expectedIncome-actualIncome)>.01||Math.abs(expectedExpense-actualExpense)>.01){if(host)host.innerHTML=`<div class=\"rounded-xl border border-rose-300/50 bg-rose-500/5 p-3 text-xs space-y-1\"><strong>RBC statement totals do not reconcile — import blocked</strong><p>Statement deposits: ${formatFinancial(expectedIncome)} · extracted: ${formatFinancial(actualIncome)}</p><p>Statement withdrawals: ${formatFinancial(expectedExpense)} · extracted: ${formatFinancial(actualExpense)}</p><p class=\"mt-1\">FinHub will not offer these rows for import until the PDF extraction matches both statement totals to the cent. Use the CSV import for this statement in the meantime.</p></div>`;return;}}}window._finhubPdfCandidateRows=rows;window._finhubPdfExtractedText=text;if(host){const label={rbc:'RBC chequing',visa:'Scotiabank Visa',scotia:'Scotiabank chequing',eq:'EQ Bank'}[bank];host.innerHTML=`<div class="rounded-xl border border-amber-300/50 bg-amber-500/5 p-3 text-xs space-y-2"><strong>PDF identified: ${label}</strong><p>Extracted ${rows.length} candidate rows from ${doc.numPages} pages. RBC direction is read from the withdrawal/deposit columns. Review every row and confirm the statement totals before importing; other bank formats still require manual review.</p><button type="button" onclick="acceptPdfStatementRows()" class="px-3 py-2 rounded-lg  text-white font-semibold">Review extracted transactions</button><button type="button" onclick="showPdfExtractionText()" class="ml-2 px-3 py-2 rounded-lg bg-gray-100 dark:bg-gray-800 font-semibold">Show extracted text</button></div>`;}}catch(e){if(host)host.innerHTML=`<div class="rounded-xl border border-rose-300/50 bg-rose-500/5 p-3 text-xs"><strong>PDF extraction needs attention.</strong><p class="mt-1">${escapeHtml(e.message||'Unable to read this PDF.')}</p><p class="mt-1">No transactions were imported. CSV import remains available.</p></div>`;}}
+    async function importPdfStatement(file,host){if(host)host.innerHTML='<div class="rounded-xl border border-indigo-300/50 bg-indigo-500/5 p-3 text-xs"><strong>Reading PDF statement…</strong><p class="mt-1">Extracting text and identifying the bank. Nothing is imported yet.</p></div>';try{const lib=await loadPdfJsLibrary();const doc=await lib.getDocument({data:await file.arrayBuffer()}).promise;const pages=[];for(let i=1;i<=doc.numPages;i++){const page=await doc.getPage(i);pages.push({page:i,rows:pdfRowsFromItems((await page.getTextContent()).items)});}const text=pages.flatMap(p=>p.rows.map(r=>r.text)).join('\n');const yearMatch=text.match(/(?:October|September|November|December|January|February|March|April|May|June|July|August)\s+\d{4}|From\s+[A-Za-z]+\s+\d{1,2},?\s+(20\d{2})/i);const year=(yearMatch?.[1]&&/^20/.test(yearMatch[1]))?Number(yearMatch[1]):Number((text.match(/20\d{2}/)||['2026'])[0]);let bank='';if(/Royal Bank of Canada|RBC personal banking/i.test(text))bank='rbc';else if(/Scotiabank.*Visa|Scene\+.*Visa/i.test(text))bank='visa';else if(/Scotiabank|Your Basic Banking account/i.test(text))bank='scotia';else if(/EQ Bank|Equitable Bank|Main Hub Account/i.test(text))bank='eq';if(!bank)throw new Error('Bank not recognized.');const rows=parsePdfStatementRows(pages,bank,year);if(!rows.length)throw new Error('The bank was recognized, but no transaction rows could be confidently extracted. No data was imported.');if(bank==='eq'){const flat=text.replace(/\s+/g,' ');const depMatch=flat.match(/Total deposits\s*\+?\s*\$?\s*([\d,]+\.\d{2})/i);const wdMatch=flat.match(/Total withdrawals\s*-?\s*\$?\s*([\d,]+\.\d{2})/i);if(depMatch&&wdMatch){const expectedIncome=Number(depMatch[1].replace(/,/g,'')),expectedExpense=Number(wdMatch[1].replace(/,/g,''));const actualIncome=rows.filter(r=>r.type==='Income').reduce((a,r)=>a+r.amount,0),actualExpense=rows.filter(r=>r.type==='Expense').reduce((a,r)=>a+r.amount,0);if(Math.abs(expectedIncome-actualIncome)>.01||Math.abs(expectedExpense-actualExpense)>.01){if(host)host.innerHTML=`<div class=\"rounded-xl border border-rose-300/50 bg-rose-500/5 p-3 text-xs space-y-1\"><strong>EQ Bank statement totals do not reconcile — import blocked</strong><p>Statement deposits: ${formatFinancial(expectedIncome)} · extracted: ${formatFinancial(actualIncome)}</p><p>Statement withdrawals: ${formatFinancial(expectedExpense)} · extracted: ${formatFinancial(actualExpense)}</p><p class=\"mt-1\">FinHub will not offer these rows for review until the PDF extraction matches both statement totals to the cent.</p></div>`;return;}}}if(bank==='rbc'){const flat=text.replace(/\s+/g,' ');const depMatch=flat.match(/Total deposits into your account\s*\+?\s*\$?\s*([\d,]+\.\d{2})/i);const wdMatch=flat.match(/Total withdrawals from your account\s*-?\s*\$?\s*([\d,]+\.\d{2})/i);if(depMatch&&wdMatch){const expectedIncome=Number(depMatch[1].replace(/,/g,'')),expectedExpense=Number(wdMatch[1].replace(/,/g,''));const actualIncome=rows.filter(r=>r.type==='Income').reduce((a,r)=>a+r.amount,0),actualExpense=rows.filter(r=>r.type==='Expense').reduce((a,r)=>a+r.amount,0);if(Math.abs(expectedIncome-actualIncome)>.01||Math.abs(expectedExpense-actualExpense)>.01){if(host)host.innerHTML=`<div class=\"rounded-xl border border-rose-300/50 bg-rose-500/5 p-3 text-xs space-y-1\"><strong>RBC statement totals do not reconcile — import blocked</strong><p>Statement deposits: ${formatFinancial(expectedIncome)} · extracted: ${formatFinancial(actualIncome)}</p><p>Statement withdrawals: ${formatFinancial(expectedExpense)} · extracted: ${formatFinancial(actualExpense)}</p><p class=\"mt-1\">FinHub will not offer these rows for import until the PDF extraction matches both statement totals to the cent. Use the CSV import for this statement in the meantime.</p></div>`;return;}}}window._finhubPdfCandidateRows=rows;window._finhubPdfExtractedText=text;if(host){const label={rbc:'RBC chequing',visa:'Scotiabank Visa',scotia:'Scotiabank chequing',eq:'EQ Bank'}[bank];host.innerHTML=`<div class="rounded-xl border border-amber-300/50 bg-amber-500/5 p-3 text-xs space-y-2"><strong>PDF identified: ${label}</strong><p>Extracted ${rows.length} candidate rows from ${doc.numPages} pages. RBC direction is read from the withdrawal/deposit columns. Review every row and confirm the statement totals before importing; other bank formats still require manual review.</p><button type="button" onclick="acceptPdfStatementRows()" class="px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 active:bg-sky-800 dark:bg-sky-500 dark:hover:bg-sky-400 text-white font-semibold shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2">Review extracted transactions</button><button type="button" onclick="showPdfExtractionText()" class="ml-2 px-3 py-2 rounded-lg bg-gray-100 dark:bg-gray-800 font-semibold">Show extracted text</button></div>`;}}catch(e){if(host)host.innerHTML=`<div class="rounded-xl border border-rose-300/50 bg-rose-500/5 p-3 text-xs"><strong>PDF extraction needs attention.</strong><p class="mt-1">${escapeHtml(e.message||'Unable to read this PDF.')}</p><p class="mt-1">No transactions were imported. CSV import remains available.</p></div>`;}}
     function showPdfExtractionText(){const host=document.getElementById('recon-preview');if(host)host.innerHTML=`<div class="rounded-xl border p-3 text-xs"><strong>Extracted PDF text</strong><pre class="mt-2 whitespace-pre-wrap max-h-80 overflow-auto">${escapeHtml(String(window._finhubPdfExtractedText||'').slice(0,18000))}</pre></div>`;}
-    function acceptPdfStatementRows(){const rows=window._finhubPdfCandidateRows||[];if(!rows.length)return;if(pendingStatementRows.length&&!confirm('Replace the current review batch?'))return;const accountId=document.getElementById('recon-account')?.value||'';rows.forEach(r=>{r.accountId=accountId;applyStatementImportDefaults(r,{});});pendingStatementRows=rows;const range=statementBatchRange(rows);document.getElementById('recon-end-date').value=range.endDate||'';document.getElementById('recon-opening-balance').value='';document.getElementById('recon-closing-balance').value='';const index=buildStatementDuplicateIndex();const allocation=allocateStatementDuplicateOccurrences(rows,index);const duplicates=allocation.matched;persistStatementBatch();renderStatementPreview();renderStatementBalanceCheck();const host=document.getElementById('recon-preview');if(host&&duplicates){const n=document.createElement('p');n.className='text-xs text-amber-500';n.textContent=`Flagged ${duplicates} possible duplicates. Review before importing.`;host.prepend(n);}}
+    async function acceptPdfStatementRows(){
+      const sourceRows=window._finhubPdfCandidateRows||[];
+      if(!sourceRows.length)return;
+      if(pendingStatementRows.length&&!confirm('Replace the current review batch? Its review history will be cleared from the active batch. Previously imported or reconciled transactions will remain in your ledger.'))return;
+      const accountId=document.getElementById('recon-account')?.value||'';
+      if(!accountId){alert('Choose the statement account before reviewing PDF transactions.');return;}
+      statementImportCancelRequested=false;
+      statementImportPhaseTimings=[];
+      statementPreviewPreparedIndexes=null;
+      setStatementImportBusy(true,'Preparing PDF transactions…');
+      try{
+        const rows=sourceRows.map(source=>{const row={...source,accountId};applyStatementImportDefaults(row,{});return row;});
+        const newRange=statementBatchRange(rows);
+        const previousBatches=[...(state.statementReconciliation?.batches||[]),...(state.statementReconciliation?.activeBatch?[state.statementReconciliation.activeBatch]:[])];
+        const overlaps=previousBatches.filter(b=>b.accountId===accountId&&b.startDate&&b.endDate&&newRange.startDate<=b.endDate&&newRange.endDate>=b.startDate);
+        if(overlaps.length&&!confirm(`This statement date range (${newRange.startDate} to ${newRange.endDate}) overlaps ${overlaps.length} previously processed batch range(s) for this account. Duplicate rows will be flagged, but do you want to continue?`))return;
+        updateStatementImportProgress('Preparing bounded indexes…');
+        const duplicateIndex=await statementImportPhase('Duplicate index',buildStatementDuplicateIndexChunked);
+        const matchIndex=await statementImportPhase('Match index',buildStatementMatchIndexChunked);
+        const crossTransferIndex=await statementImportPhase('Transfer candidate index',buildCrossAccountTransferCandidateIndexChunked);
+        if(statementImportCancelRequested)throw new Error('Processing cancelled.');
+        const preProcessState=JSON.stringify(state);
+        const preProcessRows=JSON.stringify(pendingStatementRows);
+        try{
+          archiveActiveStatementBatch();
+          pendingStatementRows=rows;
+          manualSelectedStatementIds=new Set();
+          manualSelectedTransactionIds=new Set();
+          statementPreviewPage=0;
+          manualCandidatePage=0;
+          const duplicateAllocation=await statementImportPhase('Duplicate allocation',()=>allocateStatementDuplicateOccurrencesChunked(pendingStatementRows,duplicateIndex));
+          const duplicateCount=duplicateAllocation.matched;
+          const autoMatched=await statementImportPhase('Automatic matching',()=>autoMatchStatementRowsChunked(matchIndex));
+          if(statementImportCancelRequested)throw new Error('Processing cancelled.');
+          statementPreviewPreparedIndexes=await statementImportPhase('Preview candidate preparation',()=>prepareStatementPreviewIndexes(matchIndex,crossTransferIndex));
+          document.getElementById('recon-end-date').value=newRange.endDate||'';
+          document.getElementById('recon-opening-balance').value='';
+          document.getElementById('recon-closing-balance').value='';
+          await statementImportPhase('Preview rendering',async()=>{renderStatementPreview();renderStatementBalanceCheck();return true;});
+          if(statementImportCancelRequested)throw new Error('Processing cancelled.');
+          persistStatementBatch();
+          renderMonthlyClose();
+          renderYearEndClose();
+          renderDataHealth();
+          const host=document.getElementById('recon-preview');
+          if(host&&autoMatched){const note=document.createElement('p');note.className='text-[10px] fh-status-income';note.textContent=`Automatically matched ${autoMatched} clear one-to-one transaction(s). The remaining PDF rows are ready for manual matching or import.`;host.prepend(note);}
+          if(host&&duplicateCount){const note=document.createElement('p');note.className='text-[10px] text-amber-500';note.textContent=`Flagged ${duplicateCount} possible duplicate occurrence(s). Review candidates before importing.`;host.prepend(note);}
+          if(host){const note=document.createElement('p');note.className='text-[10px] text-gray-400';note.textContent='PDF transactions were extracted directly into the review batch. The paste-transactions box was not used or changed.';host.prepend(note);}
+          console.info('[FinHub PDF Statement Import] phase timings',statementImportPhaseTimings);
+          window._finhubPdfCandidateRows=null;
+        }catch(commitError){
+          state=JSON.parse(preProcessState);
+          pendingStatementRows=JSON.parse(preProcessRows);
+          statementPreviewPreparedIndexes=null;
+          manualSelectedStatementIds=new Set();
+          manualSelectedTransactionIds=new Set();
+          throw commitError;
+        }
+      }catch(error){
+        if(error?.message==='Processing cancelled.'){
+          const host=document.getElementById('recon-preview');
+          if(host)host.innerHTML='<p class="text-xs text-gray-500">PDF statement processing cancelled. The previous review batch and financial data were left unchanged.</p>';
+        }else showStatementImportError(error);
+      }finally{
+        statementImportCancelRequested=false;
+        statementPreviewPreparedIndexes=null;
+        setStatementImportBusy(false);
+      }
+    }
     function statementTransactionDateForAccount(t, accountId) {
       if(t && t.type==='Transfer' && t.transferToAccountId) {
         const side=(t.transferStatementMatches||[]).find(m=>String(m.accountId)===String(accountId) && m.date);
