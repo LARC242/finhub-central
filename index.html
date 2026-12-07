@@ -11208,6 +11208,17 @@ Bonus" rows="4"></textarea></div>
       if (from) from.value = state.spendingChartCustomStart || '';
       if (to) to.value = state.spendingChartCustomEnd || '';
     }
+    function getSpendingCategoryComponentLabel(component, level) {
+      const category = String(component?.category || '').trim();
+      const isUncategorized = !category || category.toLowerCase() === 'uncategorized';
+      // Uncategorized means no category/bucket has been assigned. A categorized
+      // expense with no subcategory remains visible as its own separate grouping.
+      if (isUncategorized) return 'Uncategorized';
+      if (level === 'category') return category;
+      const subcategory = String(component?.subcategory || '').trim();
+      return (!subcategory || subcategory.toLowerCase() === 'uncategorized') ? 'No subcategory' : subcategory;
+    }
+
     function renderSpendingCategoryChart() {
       syncSpendingCategoryDateControls();
       const el = document.getElementById('spending-category-chart');
@@ -11223,7 +11234,7 @@ Bonus" rows="4"></textarea></div>
         .flatMap(t => getExpenseReportingComponents(t));
       const totals = {};
       expenses.forEach(component => {
-        const key = level === 'subcategory' ? (component.subcategory || 'Uncategorized') : (component.category || 'Uncategorized');
+        const key = getSpendingCategoryComponentLabel(component, level);
         totals[key] = (totals[key] || 0) + (Number(component.amount) || 0);
       });
       const entries = Object.entries(totals).filter(([, value]) => value > 0).sort((a, b) => b[1] - a[1]);
@@ -11322,7 +11333,7 @@ Bonus" rows="4"></textarea></div>
       const matches = state.transactions
         .filter(t => isTransactionInSpendingCategoryRange(t, range) && t.category !== 'Transfer' && !(t.desc || '').toLowerCase().startsWith('transfer '))
         .flatMap(t => getExpenseReportingComponents(t))
-        .filter(component => (level === 'subcategory' ? (component.subcategory || 'Uncategorized') : (component.category || 'Uncategorized')) === category)
+        .filter(component => getSpendingCategoryComponentLabel(component, level) === category)
         .sort((a,b) => String(b.transaction?.date || '').localeCompare(String(a.transaction?.date || '')));
       detail.innerHTML = '';
 
