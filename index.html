@@ -18504,7 +18504,7 @@ No payment links or balance changes were retained.`);
       const expectedType = bill.type === 'income' ? 'Income' : bill.type === 'debt' ? 'Debt Payment' : 'Expense';
       const debtId = bill.type === 'debt' ? String(resolveDebtAccountForBill(bill)?.id || '') : '';
       return (state.transactions || []).filter(tx =>
-        tx.type === expectedType &&
+        isCalendarBillCompatibleTransaction(bill, tx) &&
         (state.accounts || []).some(account => String(account.id) === String(tx.accountId) && account.type === 'asset' && !account.archived) &&
         !tx.calendarBillId && !tx.refundOfTransactionId && !tx.isReversal && !tx.reversalOfTransactionId && !tx.reconciledDuplicate &&
         (bill.type !== 'debt' || String(tx.debtAccountId || '') === debtId)
@@ -18805,6 +18805,16 @@ No payment links or balance changes were retained.`);
       return scheduledCents > 0 && Math.abs(actualCents - scheduledCents) <= CALENDAR_PAYMENT_TOLERANCE_CENTS;
     }
 
+    function isCalendarBillCompatibleTransaction(bill, transaction) {
+      if (!bill || !transaction) return false;
+      const expectedType = bill.type === 'income' ? 'Income' : bill.type === 'debt' ? 'Debt Payment' : 'Expense';
+      // A Transfer can settle an ordinary expense bill (for example, a
+      // Mastercard payment recorded as a transfer from chequing to the card).
+      // It remains a Transfer in the ledger; only the scheduled bill linkage
+      // recognizes it as a settlement. Transfers cannot settle income/debt bills.
+      return transaction.type === expectedType || (bill.type !== 'income' && bill.type !== 'debt' && transaction.type === 'Transfer');
+    }
+
     function getCalendarBillSettlement(bill) {
       const transactions = getCalendarBillPaymentTransactions(bill);
       const storedIds = [...new Set([...(Array.isArray(bill.paymentTransactionIds)?bill.paymentTransactionIds:[]),bill.linkedTransactionId].filter(Boolean).map(String))];
@@ -18816,7 +18826,7 @@ No payment links or balance changes were retained.`);
         const funding=(state.accounts||[]).find(account=>String(account.id)===String(tx.accountId||''));
         const owners=getCalendarBillsLinkedToTransactionId(tx.id);
         return !tx.refundOfTransactionId && !tx.isReversal && !tx.reversalOfTransactionId && !tx.reconciledDuplicate &&
-          tx.type === expectedType && transactionAmountToCents(Math.abs(Number(tx.amount)||0)) > 0 && funding?.type === 'asset' &&
+          isCalendarBillCompatibleTransaction(bill, tx) && transactionAmountToCents(Math.abs(Number(tx.amount)||0)) > 0 && funding?.type === 'asset' &&
           owners.length===1 && String(owners[0].id)===String(bill.id) &&
           (bill.type !== 'debt' || String(tx.debtAccountId||'') === expectedDebtId);
       });
@@ -18910,8 +18920,7 @@ No payment links or balance changes were retained.`);
 
     function linkCalendarBillPayment(bill, transaction) {
       if (!bill || !transaction) throw new Error('Select a scheduled item and an existing ledger transaction.');
-      const expectedType = bill.type === 'income' ? 'Income' : bill.type === 'debt' ? 'Debt Payment' : 'Expense';
-      if (transaction.type !== expectedType) throw new Error('The transaction type does not match this scheduled item.');
+      if (!isCalendarBillCompatibleTransaction(bill, transaction)) throw new Error('The transaction type does not match this scheduled item. Transfers can only settle expense bills.');
       const fundingAccount=(state.accounts||[]).find(account=>String(account.id)===String(transaction.accountId||''));
       if (!fundingAccount || fundingAccount.type!=='asset') throw new Error('The payment transaction must use a valid asset funding account.');
       if (transaction.refundOfTransactionId || transaction.isReversal || transaction.reversalOfTransactionId || transaction.reconciledDuplicate) throw new Error('Refunds, reversals and duplicate ledger rows cannot be linked as bill payments.');
