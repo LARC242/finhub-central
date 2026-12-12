@@ -18499,16 +18499,41 @@ No payment links or balance changes were retained.`);
       recordCalendarBillPayment();
     }
 
+    function getCalendarDebtPaymentAccountId(transaction) {
+      if (!transaction) return '';
+      if (transaction.debtAccountId) return String(transaction.debtAccountId);
+      // Older debt-payment rows may retain the debt account only on the
+      // companion debtPayments record, rather than on the ledger transaction.
+      const linked = typeof findDebtPaymentForTransaction === 'function'
+        ? findDebtPaymentForTransaction(transaction)
+        : { payment: null, ambiguous: false };
+      return !linked.ambiguous && linked.payment?.accountId
+        ? String(linked.payment.accountId)
+        : '';
+    }
+
     function getCalendarExistingPaymentCandidates(bill) {
       if (!bill) return [];
-      const expectedType = bill.type === 'income' ? 'Income' : bill.type === 'debt' ? 'Debt Payment' : 'Expense';
       const debtId = bill.type === 'debt' ? String(resolveDebtAccountForBill(bill)?.id || '') : '';
-      return (state.transactions || []).filter(tx =>
-        isCalendarBillCompatibleTransaction(bill, tx) &&
-        (state.accounts || []).some(account => String(account.id) === String(tx.accountId) && account.type === 'asset' && !account.archived) &&
-        !tx.calendarBillId && !tx.refundOfTransactionId && !tx.isReversal && !tx.reversalOfTransactionId && !tx.reconciledDuplicate &&
-        (bill.type !== 'debt' || String(tx.debtAccountId || '') === debtId)
-      );
+      return (state.transactions || []).filter(tx => {
+        if (!isCalendarBillCompatibleTransaction(bill, tx)) return false;
+        const funding = (state.accounts || []).find(account =>
+          String(account.id) === String(tx.accountId) && account.type === 'asset' && !account.archived
+        );
+        if (!funding || tx.refundOfTransactionId || tx.isReversal || tx.reversalOfTransactionId || tx.reconciledDuplicate) return false;
+        // A transaction linked to this same scheduled item remains eligible for
+        // inspection/recovery; links to a different item are never candidates.
+        if (tx.calendarBillId && String(tx.calendarBillId) !== String(bill.id)) return false;
+        const owners = getCalendarBillsLinkedToTransactionId(tx.id);
+        if (owners.some(owner => String(owner.id) !== String(bill.id))) return false;
+        if (bill.type === 'debt' && debtId) {
+          return getCalendarDebtPaymentAccountId(tx) === debtId;
+        }
+        // If a legacy debt bill has no resolvable debtAccountId, show Debt
+        // Payment transactions so the matching flow can establish it from the
+        // selected payment's verified debt-payment record.
+        return true;
+      });
     }
 
     function calendarMatchDateDistanceDays(a, b) {
@@ -18808,11 +18833,9 @@ No payment links or balance changes were retained.`);
     function isCalendarBillCompatibleTransaction(bill, transaction) {
       if (!bill || !transaction) return false;
       const expectedType = bill.type === 'income' ? 'Income' : bill.type === 'debt' ? 'Debt Payment' : 'Expense';
-      // A Transfer can settle an ordinary expense bill (for example, a
-      // Mastercard payment recorded as a transfer from chequing to the card).
-      // It remains a Transfer in the ledger; only the scheduled bill linkage
-      // recognizes it as a settlement. Transfers cannot settle income/debt bills.
-      return transaction.type === expectedType || (bill.type !== 'income' && bill.type !== 'debt' && transaction.type === 'Transfer');
+      // Keep calendar matching aligned with the actual ledger transaction type.
+      // In particular, debt bills must link to Debt Payment transactions, not Transfers.
+      return transaction.type === expectedType;
     }
 
     function getCalendarBillSettlement(bill) {
@@ -18828,7 +18851,7 @@ No payment links or balance changes were retained.`);
         return !tx.refundOfTransactionId && !tx.isReversal && !tx.reversalOfTransactionId && !tx.reconciledDuplicate &&
           isCalendarBillCompatibleTransaction(bill, tx) && transactionAmountToCents(Math.abs(Number(tx.amount)||0)) > 0 && funding?.type === 'asset' &&
           owners.length===1 && String(owners[0].id)===String(bill.id) &&
-          (bill.type !== 'debt' || String(tx.debtAccountId||'') === expectedDebtId);
+          (bill.type !== 'debt' || getCalendarDebtPaymentAccountId(tx) === expectedDebtId);
       });
       const paidCents = valid.reduce((sum,tx)=>sum+Math.max(0,transactionAmountToCents(Math.abs(Number(tx.amount)||0))-getTransactionReversedAmountCents(tx.id)),0);
       return { transactions, validTransactions:valid, paidCents, missingIds, storedIds };
@@ -18928,7 +18951,15 @@ No payment links or balance changes were retained.`);
       if (transaction.calendarBillId && String(transaction.calendarBillId)!==String(bill.id)) throw new Error('This transaction is already linked to another scheduled item.');
       const owner = getCalendarBillsLinkedToTransactionId(transaction.id).find(other=>String(other.id)!==String(bill.id));
       if (owner) throw new Error('This transaction is already linked to another scheduled item.');
-      if (bill.type==='debt' && String(transaction.debtAccountId||'')!==String(resolveDebtAccountForBill(bill)?.id||'')) throw new Error('The transaction is linked to a different debt account.');
+      if (bill.type === 'debt') {
+        const transactionDebtId = getCalendarDebtPaymentAccountId(transaction);
+        const scheduledDebt = resolveDebtAccountForBill(bill);
+        if (!transactionDebtId) throw new Error('The selected transaction is not linked to a verifiable debt account. Open Debt Payment History and check its payment details.');
+        if (scheduledDebt && String(transactionDebtId) !== String(scheduledDebt.id)) throw new Error('The transaction is linked to a different debt account.');
+        // Some older scheduled debt bills do not retain the selected debt
+        // account. Once a verified Debt Payment is selected, persist that link.
+        if (!scheduledDebt) bill.debtAccountId = transactionDebtId;
+      }
       transaction.calendarBillId = bill.id;
       transaction.scheduledMatchStatus = 'matched';
       // Use the scheduled item's vendor/payee as the transaction-list vendor
