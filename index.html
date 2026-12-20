@@ -8197,7 +8197,7 @@ Bonus" rows="4"></textarea></div>
       syncCalendarBillForTransactionAndReversals(base);
       if (!options.skipSave) saveData();
       if (!options.skipRender) {
-        renderLedger(); renderDashboard(); renderZbbFundingTracker(); renderSinkingBucketManager();
+        renderLedger(); renderDashboard(); renderZbbFundingTracker(); if (typeof window.renderSinkingBucketManager === 'function') window.renderSinkingBucketManager();
       }
       return true;
     }
@@ -13036,7 +13036,7 @@ ${acc.name}`);
         const active = getActiveZbbTemplate();
         renderSavingsGoalPlanner(active, getActiveZbbPeriodKey?.() || '');
       }
-      if (typeof renderSinkingBucketManager === 'function') renderSinkingBucketManager();
+      if (typeof renderSinkingBucketManager === 'function') if (typeof window.renderSinkingBucketManager === 'function') window.renderSinkingBucketManager();
     }
 
     // Shared, cents-based budget calculation layer. All planner totals and integrity
@@ -16566,7 +16566,7 @@ ${acc.name}`);
       renderZbbBudgetVsActual(period, zbb, cycle);
       renderZbbFundingTracker();
       renderBudgetLedgerReconciliation(period,zbb);
-      renderSinkingBucketManager();
+      if (typeof window.renderSinkingBucketManager === 'function') window.renderSinkingBucketManager();
       // The Spending dashboard is a separate view over this same live state.
       // Refresh only after the planner has rebuilt the bucket editor and data.
       if (typeof window.__fhRefreshSpendingDashboard === 'function') {
@@ -17277,7 +17277,7 @@ ${acc.name}`);
       if (typeof renderSavingsGoalPlanner === 'function') {
         renderSavingsGoalPlanner(getActiveZbbTemplate(), getActiveZbbPeriodKey?.() || '');
       }
-      if (typeof renderSinkingBucketManager === 'function') renderSinkingBucketManager();
+      if (typeof renderSinkingBucketManager === 'function') if (typeof window.renderSinkingBucketManager === 'function') window.renderSinkingBucketManager();
     }
     window.deleteSavingsPlannerItemEncoded = deleteSavingsPlannerItemEncoded;
 
@@ -26276,7 +26276,7 @@ No payment links or balance changes were retained.`);
           applyInternalTransferBalanceEffect(oldSnapshot, 1);
           alert('FinHub could not apply both sides of this transfer. The original transfer was restored.'); return;
         }
-        saveData(); closeTransferModal(); renderDashboard(); renderLedger(); renderSinkingBucketManager(); renderCalendar();
+        saveData(); closeTransferModal(); renderDashboard(); renderLedger(); if (typeof window.renderSinkingBucketManager === 'function') window.renderSinkingBucketManager(); renderCalendar();
         return;
       }
       const duplicate = (state.transactions || []).find(t => t.type === 'Transfer' && String(t.accountId) === fromId && String(t.transferToAccountId || '') === toId && String(t.date || '') === date && transactionAmountToCents(Math.abs(Number(t.amount) || 0)) === transactionAmountToCents(amount));
@@ -26290,7 +26290,7 @@ No payment links or balance changes were retained.`);
         alert('FinHub could not apply both sides of this transfer. No transfer was saved.');
         return;
       }
-      saveData(); closeTransferModal(); renderDashboard(); renderLedger(); renderSinkingBucketManager();
+      saveData(); closeTransferModal(); renderDashboard(); renderLedger(); if (typeof window.renderSinkingBucketManager === 'function') window.renderSinkingBucketManager();
     }
 
     function openAccountModal() {
@@ -26327,7 +26327,7 @@ No payment links or balance changes were retained.`);
         if (!existing || existing.type !== 'asset') return;
         captureUndo(`Edit Account "${existing.name}"`);
         Object.assign(existing, accountData);
-        saveData(); closeAccountModal(); closeAccountDetailModal(); renderDashboard(); renderLedger(); renderSinkingBucketManager();
+        saveData(); closeAccountModal(); closeAccountDetailModal(); renderDashboard(); renderLedger(); if (typeof window.renderSinkingBucketManager === 'function') window.renderSinkingBucketManager();
         // Account balances are the cash-control total for linked savings groups.
         // Refresh the Paycheque Planner reconciliation immediately so its Balance
         // and Unallocated figures reflect the edited shared Sinking Funds account.
@@ -26336,7 +26336,7 @@ No payment links or balance changes were retained.`);
         const newAcc = { id: Date.now().toString(), ...accountData, hidden: false, archived: false };
         captureUndo(`Add Account "${newAcc.name}"`);
         state.accounts.push(newAcc);
-        saveData(); closeAccountModal(); renderDashboard(); renderLedger(); renderSinkingBucketManager();
+        saveData(); closeAccountModal(); renderDashboard(); renderLedger(); if (typeof window.renderSinkingBucketManager === 'function') window.renderSinkingBucketManager();
         if (typeof renderZbbPlanner === 'function') renderZbbPlanner();
       }
     }
@@ -27027,7 +27027,7 @@ function openTransactionModal(requestedEditId = null) {
       });
       saveData();
       selectedLedgerIds.clear();
-      renderLedger(); renderDashboard(); renderZbbFundingTracker(); renderSinkingBucketManager();
+      renderLedger(); renderDashboard(); renderZbbFundingTracker(); if (typeof window.renderSinkingBucketManager === 'function') window.renderSinkingBucketManager();
       alert(`${created} transaction${created===1?'':'s'} duplicated.${skipped ? ` ${skipped} special transaction${skipped===1?' was':'s were'} skipped.` : ''}`);
     }
 
@@ -27656,7 +27656,7 @@ function openTransactionModal(requestedEditId = null) {
         const ruleSubcategory = document.getElementById('tx-subcategory').value;
         if (ruleCategory && ruleCategory !== 'Transfer') saveTransactionCategoryRule(vendor, ruleCategory, ruleSubcategory, categoryRuleScope);
       }
-      saveData(); closeTransactionModal(); renderLedger(); renderDashboard(); renderZbbFundingTracker(); renderSinkingBucketManager();
+      saveData(); closeTransactionModal(); renderLedger(); renderDashboard(); renderZbbFundingTracker(); if (typeof window.renderSinkingBucketManager === 'function') window.renderSinkingBucketManager();
     }
 
     function downloadBlob(blob, filename) { const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1200); }
@@ -46551,7 +46551,7 @@ html.fh-ipad-mini-portrait #tab-dashboard [data-dashboard-block="spending"] #spe
       const summary=document.createElement('summary');summary.className='fh-cashflow-forecast-summary';
       summary.innerHTML='<span>Month-by-month cash timeline</span><i class="fa-solid fa-chevron-down text-xs" aria-hidden="true"></i>';
       const body=document.createElement('div');body.className='fh-cashflow-forecast-body';body.append(...Array.from(timeline.childNodes).slice(1));
-      const intro=timeline.firstElementChild;if(intro)body.prepend(intro);
+      const intro=timeline.firstElementChild;if(intro){const duplicateHeading=intro.querySelector('h3');if(duplicateHeading)duplicateHeading.remove();body.prepend(intro);}
       details.append(summary,body);timeline.replaceWith(details);
     }
   }
@@ -46771,7 +46771,7 @@ html.fh-ipad-mini-portrait #tab-dashboard [data-dashboard-block="spending"] #spe
       return `<section class="mt-4" data-fh-draft-group="${section}"><div class="flex items-center justify-between gap-2 mb-2"><h4 class="font-semibold text-sm">${cashFlowDraftLineSectionLabel(section)}</h4><span class="text-xs fh-cashflow-muted" data-fh-draft-group-total>${money(lines.reduce((s,l)=>s+(Number(l.amountCents)||0),0))}</span></div><div class="space-y-2">${lines.map((line,index)=>`<label class="grid grid-cols-[minmax(0,1fr)_minmax(110px,145px)] gap-3 items-center border-b pb-2"><span class="text-sm min-w-0">${escapeHtml(line.name)}</span><span class="relative"><span class="absolute left-3 top-1/2 -translate-y-1/2 fh-cashflow-muted">$</span><input data-fh-draft-line="${escapeHtml(line.key)}" type="number" min="0" step="0.01" inputmode="decimal" value="${amount(line.amountCents)}" class="w-full border rounded-lg py-2 pl-7 pr-2 text-sm accounting-num text-right" ${isApproved?'disabled':''} aria-label="${escapeHtml(line.name)} amount"></span></label>`).join('')}</div></section>`;
     };
     const lineSections=['bill','variableBill','debt','extraDebt','spendingPool','spending','savings'].map(section=>lineEditor(section,groups[section]||[])).join('');
-    host.innerHTML=`<div class="fh-cashflow-card"><div class="flex flex-wrap items-start justify-between gap-3"><div><h3 class="font-bold">Payday allocation draft</h3><p class="text-xs fh-cashflow-muted">${escapeHtml(draft.period)} · Paycheque ${draft.cycle}${draft.paydayISO?' · '+escapeHtml(cashFlowDateLabel(draft.paydayISO)):''}</p></div><span class="text-[10px] font-bold rounded-full px-2 py-1 fh-cashflow-muted">${isApproved?'APPROVED':'DRAFT'}</span></div><div class="fh-cashflow-kpis mt-3"><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label">Income</div><div class="fh-cashflow-kpi-value accounting-num" data-fh-draft-income>${money(draft.incomeCents)}</div></div><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label">Allocations</div><div class="fh-cashflow-kpi-value accounting-num" data-fh-draft-allocations>${money(draft.allocationCents)}</div></div><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label">Remaining</div><div class="fh-cashflow-kpi-value accounting-num" data-fh-draft-remaining>${money(draft.remainingCents)}</div></div></div><div class="mt-4"><h4 class="font-semibold text-sm">Review and edit individual amounts</h4><p class="text-xs fh-cashflow-muted mt-1">These are draft-only amounts. Your saved budget and Ledger are not changed.</p>${lineSections}<div id="fh-payday-draft-edit-message" class="text-xs fh-cashflow-muted mt-2" aria-live="polite"></div><div class="flex flex-wrap gap-2 mt-3">${isApproved?'<span class="text-xs fh-cashflow-positive font-semibold">This payday draft has been applied to the selected budget period.</span>':`<button type="button" class="px-3 py-2 rounded-lg text-white text-xs font-bold theme-bg" onclick="saveCashFlowPaydayDraftEdits()">Save draft changes</button><button type="button" class="px-3 py-2 rounded-lg text-xs font-bold border" onclick="prepareCashFlowPaydayDraft()">Rebuild from current budget</button><button type="button" class="px-3 py-2 rounded-lg text-white text-xs font-bold" style="background:#15803d" onclick="approveCashFlowPaydayDraft()">Review &amp; approve</button>`}</div></div><p class="text-xs fh-cashflow-muted mt-3">${isApproved?'Approval updates only this paycheque’s budget allocations. It does not create Ledger transactions or move money.':'Income is read-only. Approval applies these line amounts to this paycheque in the existing budget; it does not create Ledger transactions or move money.'}</p></div>`;
+    host.innerHTML=`<div class="fh-cashflow-card"><div class="flex flex-wrap items-start justify-between gap-3"><div><h3 class="font-bold">Payday allocation draft</h3><p class="text-xs fh-cashflow-muted">${escapeHtml(draft.period)} · Paycheque ${draft.cycle}${draft.paydayISO?' · '+escapeHtml(cashFlowDateLabel(draft.paydayISO)):''}</p></div><span class="text-[10px] font-bold rounded-full px-2 py-1 fh-cashflow-muted">${isApproved?'APPROVED':'DRAFT'}</span></div><div class="fh-cashflow-kpis mt-3"><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label">Income</div><div class="fh-cashflow-kpi-value accounting-num" data-fh-draft-income>${money(draft.incomeCents)}</div></div><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label">Allocations</div><div class="fh-cashflow-kpi-value accounting-num" data-fh-draft-allocations>${money(draft.allocationCents)}</div></div><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label">Remaining</div><div class="fh-cashflow-kpi-value accounting-num" data-fh-draft-remaining>${money(draft.remainingCents)}</div></div></div><div class="mt-4"><h4 class="font-semibold text-sm">Review and edit individual amounts</h4><p class="text-xs fh-cashflow-muted mt-1">These are draft-only amounts. Your saved budget and Ledger are not changed.</p>${lineSections}<div id="fh-payday-draft-edit-message" class="text-xs fh-cashflow-muted mt-2" aria-live="polite"></div><div class="flex flex-wrap gap-2 mt-3">${isApproved?'<div class="flex flex-wrap items-center gap-2"><span class="text-xs fh-cashflow-positive font-semibold">Approved plan saved.</span><button type="button" class="px-3 py-2 rounded-lg text-xs font-bold border" onclick="reviseApprovedCashFlowPaydayDraft()">Revise approved plan</button></div>':`<button type="button" class="px-3 py-2 rounded-lg text-white text-xs font-bold theme-bg" onclick="saveCashFlowPaydayDraftEdits()">Save draft changes</button><button type="button" class="px-3 py-2 rounded-lg text-xs font-bold border" onclick="prepareCashFlowPaydayDraft()">Rebuild from current budget</button><button type="button" class="px-3 py-2 rounded-lg text-white text-xs font-bold" style="background:#15803d" onclick="approveCashFlowPaydayDraft()">Review &amp; approve</button>`}</div></div><p class="text-xs fh-cashflow-muted mt-3">${isApproved?'This approved revision is applied to this paycheque only. Earlier approvals remain in the plan history. No Ledger transactions or money transfers are created.':'Income is read-only. Approval applies these line amounts to this paycheque in the existing budget; it does not create Ledger transactions or move money.'}</p></div>`;
     const updatePreview=()=>{
       const readGroup=section=>Array.from(host.querySelectorAll(`[data-fh-draft-group="${section}"] [data-fh-draft-line]`))
         .reduce((sum,input)=>sum+(Number.isFinite(Number(input.value))&&Number(input.value)>=0?Math.round(Number(input.value)*100):0),0);
@@ -46831,6 +46831,32 @@ html.fh-ipad-mini-portrait #tab-dashboard [data-dashboard-block="spending"] #spe
       const message=document.getElementById('fh-payday-draft-edit-message');
       if(message)message.textContent=error.message||'Could not save changes. Please check the amounts and try again.';
       else alert(error.message||'Could not save draft changes.');
+    }
+  };
+
+  window.reviseApprovedCashFlowPaydayDraft=function(){
+    try{
+      const period=String(state.selectedZbbPeriod||blankPeriod);
+      const cycle=Math.max(1,Math.min(3,Number(state.selectedPayCycle)||1));
+      const key=cashFlowPaydayDraftKey(period,cycle);
+      const draft=state.cashFlowPaydayDrafts&&state.cashFlowPaydayDrafts[key];
+      if(!draft||draft.status!=='approved')throw new Error('There is no approved draft for this paycheque to revise.');
+      if(!confirm(`Create an editable revision of the approved ${period} · Paycheque ${cycle} plan?\n\nThe current approval will be retained in the plan history. Your budget will not change until you approve the revision.`))return;
+      const history=Array.isArray(draft.approvalHistory)?draft.approvalHistory.slice():[];
+      if(draft.approvedSnapshot)history.push({...draft.approvedSnapshot,approvedAt:draft.approvedAt||null});
+      state.cashFlowPaydayDrafts[key]={
+        ...draft,
+        status:'draft',
+        lines:(draft.lines||[]).map(line=>({...line})),
+        approvalHistory:history,
+        revisedAt:new Date().toISOString(),
+        revisedFromApprovedAt:draft.approvedAt||null
+      };
+      saveData();
+      renderCashFlowPaydayDraftPanel();
+    }catch(error){
+      console.error('Could not revise approved payday draft:',error);
+      alert(error.message||'FinHub could not create the revision.');
     }
   };
 
