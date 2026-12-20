@@ -14,12 +14,12 @@
 <html class="dark" lang="en-US">
 <head>
 <!-- FinHub v235: Calendar-Linked Debt Payment Conversion Fix -->
-<meta name="finhub-version" content="v430">
+<meta name="finhub-version" content="v431">
 <!-- v231: exception register render resilience; based on v230. -->
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>FinHub Central - Financial Command Center · v433</title>
-<meta content="stage3b-buttons-actions-number-typography-reporting-engine-v1" name="finhub-build-stage"/><meta content="v430-visual-refinement-pass-1-button-system" name="finhub-revision"/>
+<title>FinHub Central - Financial Command Center · v431</title>
+<meta content="stage3b-buttons-actions-number-typography-reporting-engine-v1" name="finhub-build-stage"/><meta content="v432-cash-flow-variable-spending-v1" name="finhub-revision"/>
 <meta content="2" name="finhub-schema-version"/>
 <link href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23132A44'/%3E%3Cpath d='M18 45V19h28v7H26v5h17v7H26v7z' fill='%2300FBEA'/%3E%3Ccircle cx='47' cy='16' r='7' fill='%23FF2687'/%3E%3Ccircle cx='15' cy='49' r='5' fill='%23D8FF76'/%3E%3C/svg%3E" rel="icon" type="image/svg+xml"/>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -5765,6 +5765,13 @@ html.dark #vendor-rule-modal form > p { color: var(--fh-design-muted, #b7c5d3) !
 }
 </style>
 
+
+<style id="fh-cashflow-overview-disclosure-style">
+.fh-cashflow-overview-disclosure > summary { list-style: none; }
+.fh-cashflow-overview-disclosure > summary::-webkit-details-marker { display: none; }
+.fh-cashflow-overview-disclosure[open] > summary { padding-bottom: .25rem; }
+.fh-cashflow-overview-disclosure:not([open]) > summary { margin-bottom: 0; }
+</style>
 </head>
 <body class="bg-gray-100 dark:bg-gray-950 text-gray-900 dark:text-gray-100 min-h-screen flex flex-col md:flex-row transition-colors duration-200 relative" id="app-body">
 <!-- UNDO TOAST NOTIFICATION -->
@@ -5876,6 +5883,7 @@ html.dark #vendor-rule-modal form > p { color: var(--fh-design-muted, #b7c5d3) !
 </div>
 </div>
 </section>
+
 <div class="monthly-performance-heading-row flex flex-wrap items-center justify-between gap-3 pt-1">
 <div><h3 class="text-lg font-bold">Monthly Performance</h3><p class="text-xs text-gray-500 dark:text-gray-400">Budget progress, debt payments, savings and cash flow.</p></div>
 <div class="monthly-performance-period-controls flex items-center gap-2">
@@ -5885,6 +5893,25 @@ html.dark #vendor-rule-modal form > p { color: var(--fh-design-muted, #b7c5d3) !
 </div>
 </div>
 <div class="fh-monthly-performance-grid">
+<section class="dashboard-block bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden" data-dashboard-block="financial-notes" id="dashboard-financial-notes">
+  <div class="dashboard-block-header fh-dashboard-disclosure-header">
+    <button aria-controls="dashboard-financial-notes-content" aria-expanded="true" class="dashboard-block-header-trigger fh-dashboard-disclosure-trigger" onclick="toggleCollapse('dashboard-financial-notes')" type="button">
+      <span class="fh-dashboard-disclosure-copy">
+        <span class="fh-dashboard-disclosure-title"><i aria-hidden="true" class="fa-solid fa-note-sticky text-amber-500"></i><span>Financial Reminders &amp; Goals</span></span>
+        <span class="fh-dashboard-disclosure-description">Keep important money-related notes in one place.</span>
+      </span>
+      <i aria-hidden="true" class="fa-solid fa-chevron-down fh-dashboard-disclosure-chevron" id="dashboard-financial-notes-icon"></i>
+    </button>
+  </div>
+  <div class="fh-dashboard-disclosure-content p-4 space-y-3" id="dashboard-financial-notes-content">
+    <div class="flex flex-col sm:flex-row gap-2">
+      <textarea id="dashboard-financial-note-input" rows="2" maxlength="500" placeholder="Add a financial reminder, goal or note…" class="flex-1 min-w-0 rounded-xl border border-gray-200 dark:border-gray-700 bg-transparent px-3 py-2 text-sm"></textarea>
+      <button type="button" onclick="addDashboardFinancialNote()" class="self-end sm:self-start px-4 py-2 rounded-lg text-white text-xs font-bold theme-bg"><i class="fa-solid fa-plus mr-1"></i>Add note</button>
+    </div>
+    <div id="dashboard-financial-notes-list" class="space-y-2"></div>
+  </div>
+</section>
+
 <div class="dashboard-block bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden" data-dashboard-block="budget-performance">
 <div class="dashboard-block-header fh-dashboard-disclosure-header">
 <button aria-controls="budget-performance-content" aria-expanded="true" class="dashboard-block-header-trigger fh-dashboard-disclosure-trigger" id="budget-performance-toggle" onclick="toggleDashboardBudgetPerformance()" type="button">
@@ -6170,8 +6197,8 @@ html.dark #vendor-rule-modal form > p { color: var(--fh-design-muted, #b7c5d3) !
 <section class="tab-content hidden space-y-6" id="tab-biweekly">
 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
 <div>
-<h2 class="text-2xl font-bold fh-page-title">Paycheque Budget Planner</h2>
-<p class="text-sm text-gray-500 dark:text-gray-400 fh-page-blurb">Plan income, bills, debt payments, spending and savings across your paycheques.</p>
+<h2 id="fh-biweekly-page-title" class="text-2xl font-bold fh-page-title">Cash Flow Planner</h2>
+<p id="fh-biweekly-page-blurb" class="text-sm text-gray-500 dark:text-gray-400 fh-page-blurb">See your cash position, upcoming obligations and projected balances.</p>
 </div>
 <div class="flex flex-wrap items-center justify-end gap-2">
 <div id="fh-biweekly-disclosure-toolbar" class="fh-page-disclosure-toolbar" role="group" aria-label="Paycheque Planner section controls">
@@ -6187,6 +6214,21 @@ html.dark #vendor-rule-modal form > p { color: var(--fh-design-muted, #b7c5d3) !
 <div aria-live="polite" class="hidden inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap" id="zbb-timing-heatmap"></div>
 </div>
 </div>
+
+<!-- CASH FLOW PLANNER: three connected views within the existing Budget Planner. -->
+<div class="fh-cashflow-nav" role="tablist" aria-label="Budget Planner views">
+  <button type="button" role="tab" aria-selected="true" class="fh-cashflow-tab is-active" data-cashflow-view="overview" onclick="setCashFlowView('overview')"><i class="fa-solid fa-gauge-high" aria-hidden="true"></i><span>Overview</span></button>
+  <button type="button" role="tab" aria-selected="false" class="fh-cashflow-tab" data-cashflow-view="paydays" onclick="setCashFlowView('paydays')"><i class="fa-solid fa-wallet" aria-hidden="true"></i><span>Paydays</span></button>
+  <button type="button" role="tab" aria-selected="false" class="fh-cashflow-tab" data-cashflow-view="forecast" onclick="setCashFlowView('forecast')"><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span>Forecast</span></button>
+  <button type="button" role="tab" aria-selected="false" class="fh-cashflow-tab" data-cashflow-view="budget" onclick="setCashFlowView('budget')"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Budget Setup</span></button>
+</div>
+<div id="fh-cashflow-panel" class="space-y-4" aria-live="polite">
+  <div id="fh-cashflow-view-overview" class="space-y-4"></div>
+  <div id="fh-cashflow-view-paydays" class="space-y-4 hidden"></div>
+  <div id="fh-cashflow-view-forecast" class="space-y-4 hidden"></div>
+</div>
+
+<div id="fh-zbb-legacy-budget" class="hidden">
 <!-- QUICK PAYCHEQUE SUMMARY: stable, single-row KPI structure -->
 <div class="fh-planner-overview" aria-label="Paycheque summary">
   <section class="fh-overview-card fh-overview-income">
@@ -6298,6 +6340,7 @@ html.dark #vendor-rule-modal form > p { color: var(--fh-design-muted, #b7c5d3) !
 </details>
 </div><div class="fh-planner-paired-sections fh-planner-pair-reporting">
 </div></div></div>
+</div><!-- /fh-zbb-legacy-budget -->
 </section>
 <!-- TAB 3: RECURRING BILL & INCOME CALENDAR -->
 <section class="tab-content hidden space-y-6" id="tab-calendar">
@@ -7365,7 +7408,7 @@ Bonus" rows="4"></textarea></div>
 <div><label class="block text-xs font-semibold text-gray-500 mb-1">To account</label><select class="w-full bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl px-3 py-2 text-sm" id="transfer-to" required=""></select></div>
 <div><label class="block text-xs font-semibold text-gray-500 mb-1">Amount ($)</label><input class="w-full bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl px-3 py-2 text-sm" id="transfer-amount" min="0.01" required="" step="0.01" type="number"/></div>
 <div><label class="block text-xs font-semibold text-gray-500 mb-1">Date</label><input class="w-full bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl px-3 py-2 text-sm" id="transfer-date" required="" lang="en-US" type="date"/></div>
-<div class="flex gap-2 pt-2"><button class="flex-1 py-2 bg-gray-100 dark:bg-gray-800 rounded-xl text-sm font-semibold fh-btn-cancel fh-modal-secondary-action" onclick="closeTransferModal()" type="button">Cancel</button><button class="fh-action-button fh-action-button-primary flex-1 fh-modal-primary-action" id="transfer-submit-btn" type="submit">Transfer</button></div>
+<div class="pt-2" style="display:flex !important; flex-direction:row !important; flex-wrap:nowrap !important; gap:8px; align-items:stretch; width:100%;"><button class="hidden min-w-0 py-2 rounded-xl text-sm font-semibold fh-semantic-button fh-btn-secondary" style="flex:1 1 0 !important; width:0 !important; min-width:0 !important; white-space:nowrap;" id="transfer-convert-btn" onclick="convertTransferToRegularTransaction()" type="button">Convert</button><button class="min-w-0 py-2 bg-gray-100 dark:bg-gray-800 rounded-xl text-sm font-semibold fh-btn-cancel fh-modal-secondary-action" style="flex:1 1 0 !important; width:0 !important; min-width:0 !important; white-space:nowrap;" onclick="closeTransferModal()" type="button">Cancel</button><button class="min-w-0 py-2 fh-action-button fh-action-button-primary fh-modal-primary-action" style="flex:1 1 0 !important; width:0 !important; min-width:0 !important; white-space:nowrap;" id="transfer-submit-btn" type="submit">Transfer</button></div>
 </form>
 </div>
 </div>
@@ -9651,6 +9694,51 @@ Bonus" rows="4"></textarea></div>
         }
       }
 
+      // Available to Spend has a dedicated disclosure rather than a native
+      // details element or toggleCollapse() button. Include it in Dashboard
+      // Expand All / Collapse All and persist its existing collapse state.
+      if (page.id === 'tab-dashboard') {
+        const spendContent = page.querySelector('#available-to-spend-content');
+        const spendButton = page.querySelector('#available-to-spend-card .fh-dashboard-disclosure-trigger');
+        const spendIcon = page.querySelector('#available-to-spend-chevron');
+        if (spendContent && spendButton) {
+          items.push({
+            key: 'dashboard-available-to-spend',
+            isOpen: () => !spendContent.hidden && !spendContent.classList.contains('hidden'),
+            setOpen: open => {
+              spendContent.hidden = !open;
+              spendContent.classList.toggle('hidden', !open);
+              spendButton.setAttribute('aria-expanded', String(open));
+              if (spendIcon) spendIcon.style.transform = open ? 'rotate(0deg)' : 'rotate(-90deg)';
+              state.collapsibles = state.collapsibles || {};
+              state.collapsibles['dashboard-available-to-spend'] = !open;
+            }
+          });
+        }
+      }
+
+      // Financial Reminders & Goals uses a custom disclosure; include it in the
+      // same Dashboard Expand All / Collapse All controls as the other cards.
+      if (page.id === 'tab-dashboard') {
+        const notesContent = page.querySelector('#dashboard-financial-notes-content');
+        const notesButton = page.querySelector('#dashboard-financial-notes .fh-dashboard-disclosure-trigger');
+        const notesIcon = page.querySelector('#dashboard-financial-notes-icon');
+        if (notesContent && notesButton) {
+          items.push({
+            key: 'dashboard-financial-notes',
+            isOpen: () => !notesContent.hidden && !notesContent.classList.contains('hidden'),
+            setOpen: open => {
+              notesContent.hidden = !open;
+              notesContent.classList.toggle('hidden', !open);
+              notesButton.setAttribute('aria-expanded', String(open));
+              if (notesIcon) notesIcon.style.transform = open ? 'rotate(0deg)' : 'rotate(-90deg)';
+              state.collapsibles = state.collapsibles || {};
+              state.collapsibles['dashboard-financial-notes'] = !open;
+            }
+          });
+        }
+      }
+
       // Native details disclosures. Calendar date/event controls are intentionally excluded.
       if (page.id !== 'tab-calendar') {
         const disclosureCandidates = page.id === 'tab-biweekly'
@@ -10011,7 +10099,7 @@ Bonus" rows="4"></textarea></div>
       // column membership. Preserve that order within the former default columns.
       const oldOrder=Array.isArray(state.dashboardOrder)?state.dashboardOrder:[];
       const ordered=[...oldOrder.filter(id=>preferred.includes(id)),...preferred.filter(id=>!oldOrder.includes(id))];
-      const defaults={0:['upcoming','available-to-spend','budget-performance'],1:['spending','debt-savings'],2:['daily-spending','cashflow-trend']};
+      const defaults={0:['upcoming','available-to-spend','budget-performance','financial-notes'],1:['spending','debt-savings'],2:['daily-spending','cashflow-trend']};
       const columns=[[],[],[]];
       ordered.forEach(id=>{
         const col=Object.keys(defaults).find(key=>defaults[key].includes(id));
@@ -10042,7 +10130,7 @@ Bonus" rows="4"></textarea></div>
       const availableSpendCard=document.getElementById('available-to-spend-card');
       if(availableSpendCard&&!grid.contains(availableSpendCard)) grid.appendChild(availableSpendCard);
 
-      const preferred=['upcoming','available-to-spend','spending','daily-spending','budget-performance','debt-savings','cashflow-trend'];
+      const preferred=['upcoming','available-to-spend','spending','daily-spending','budget-performance','debt-savings','cashflow-trend','financial-notes'];
       const cards=[...grid.querySelectorAll('[data-dashboard-block]')].filter(b=>preferred.includes(b.dataset.dashboardBlock));
       const layout=normalizeDashboardLayout(preferred);
       let columns=[...grid.querySelectorAll(':scope > .fh-dashboard-column')];
@@ -10152,7 +10240,7 @@ Bonus" rows="4"></textarea></div>
     }
 
     function resetDashboardOrder(){
-      state.dashboardLayout={columns:[['upcoming','budget-performance'],['spending','debt-savings'],['daily-spending','cashflow-trend']]};
+      state.dashboardLayout={columns:[['upcoming','budget-performance','financial-notes'],['spending','debt-savings'],['daily-spending','cashflow-trend']]};
       state.dashboardOrder=state.dashboardLayout.columns.flat();
       saveData();applyDashboardOrder();
     }
@@ -11006,9 +11094,50 @@ Bonus" rows="4"></textarea></div>
       }).join('');
     }
 
+    function renderDashboardFinancialNotes() {
+      const host=document.getElementById('dashboard-financial-notes-list');
+      if(!host)return;
+      const notes=Array.isArray(state.dashboardFinancialNotes)?state.dashboardFinancialNotes:[];
+      if(!notes.length){
+        host.innerHTML='<p class="text-xs text-gray-500 dark:text-gray-400 py-2">No reminders yet. Add a savings goal, upcoming expense or anything you want to remember.</p>';
+        return;
+      }
+      host.innerHTML=notes.map(note=>`<div class="flex items-start gap-3 rounded-xl border border-gray-200 dark:border-gray-700 p-3 ${note.done?'opacity-60':''}">
+        <input type="checkbox" aria-label="Mark reminder complete" ${note.done?'checked':''} onchange="toggleDashboardFinancialNote('${escapeHtml(note.id)}',this.checked)" class="mt-1 rounded">
+        <div class="min-w-0 flex-1"><p class="text-sm whitespace-pre-wrap break-words ${note.done?'line-through':''}">${escapeHtml(note.text)}</p><p class="text-[10px] text-gray-400 mt-1">${note.createdAt?new Date(note.createdAt).toLocaleDateString():' '}</p></div>
+        <button type="button" aria-label="Delete note" title="Delete note" onclick="deleteDashboardFinancialNote('${escapeHtml(note.id)}')" class="fh-financial-note-delete" ><i class="fa-solid fa-trash-can text-xs"></i></button>
+      </div>`).join('');
+    }
+    window.addDashboardFinancialNote=function(){
+      const input=document.getElementById('dashboard-financial-note-input');
+      const value=String(input?.value||'').trim();
+      if(!value){alert('Enter a reminder or goal first.');return;}
+      state.dashboardFinancialNotes=Array.isArray(state.dashboardFinancialNotes)?state.dashboardFinancialNotes:[];
+      captureUndo('Add dashboard financial reminder');
+      state.dashboardFinancialNotes.unshift({id:`note-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,text:value,done:false,createdAt:new Date().toISOString()});
+      saveData();
+      if(input)input.value='';
+      renderDashboardFinancialNotes();
+    };
+    window.toggleDashboardFinancialNote=function(id,done){
+      const note=(state.dashboardFinancialNotes||[]).find(item=>String(item.id)===String(id));
+      if(!note)return;
+      captureUndo('Update dashboard financial reminder');
+      note.done=!!done;saveData();renderDashboardFinancialNotes();
+    };
+    window.deleteDashboardFinancialNote=function(id){
+      const note=(state.dashboardFinancialNotes||[]).find(item=>String(item.id)===String(id));
+      if(!note)return;
+      if(!confirm('Delete this financial reminder?'))return;
+      captureUndo('Delete dashboard financial reminder');
+      state.dashboardFinancialNotes=state.dashboardFinancialNotes.filter(item=>String(item.id)!==String(id));
+      saveData();renderDashboardFinancialNotes();
+    };
+
     function renderDashboard() {
       updateSidebarNetWorth();
       renderAvailableToSpend();
+      renderDashboardFinancialNotes();
       renderDashboardUpcoming();
       renderMonthlyOverviewPage();
       renderSpendingCategoryChart();
@@ -24397,6 +24526,17 @@ No payment links or balance changes were retained.`);
     // Debt-specific extra payments are stored independently for each paycheque.
     // P1/P2 use their own saved allocations; P3 is optional and separate.
     function getExtraDebtAllocationsForPaycheque(cycle) {
+      const periodKey = String(state.selectedZbbPeriod || '2026-11');
+      const approved = state.cashFlowApprovedExtraDebtOverrides?.[periodKey]?.[String(Number(cycle) || 1)];
+      if (approved && approved.allocations && typeof approved.allocations === 'object') {
+        const validIds = new Set((state.accounts || []).filter(a => a.type === 'debt' && !a.archived).map(a => String(a.id)));
+        const scoped = {};
+        Object.entries(approved.allocations).forEach(([id,value]) => {
+          const amount = Number(value);
+          if (validIds.has(String(id)) && Number.isFinite(amount) && amount > 0) scoped[String(id)] = Math.round(amount * 100) / 100;
+        });
+        return scoped;
+      }
       const all = state.extraDebtAllocationsByPaycheque && typeof state.extraDebtAllocationsByPaycheque === 'object' ? state.extraDebtAllocationsByPaycheque : {};
       const source = all[String(Number(cycle) || 1)] || all[Number(cycle) || 1] || {};
       const validIds = new Set((state.accounts || []).filter(a => a.type === 'debt' && !a.archived).map(a => String(a.id)));
@@ -24442,6 +24582,9 @@ No payment links or balance changes were retained.`);
     }
 
     function getExtraDebtContributionForPaycheque(cycle) {
+      const periodKey = String(state.selectedZbbPeriod || '2026-11');
+      const approved = state.cashFlowApprovedExtraDebtOverrides?.[periodKey]?.[String(Number(cycle) || 1)];
+      if (approved && Number.isFinite(Number(approved.contribution))) return Math.max(0, Number(approved.contribution) || 0);
       if (Number(cycle) === 3) {
         // Third-paycheque contributions are intentionally optional and default to $0.
         if (state.extraPayoffThirdPay === undefined || state.extraPayoffThirdPay === null || String(state.extraPayoffThirdPay).trim() === '') return 0;
@@ -25962,6 +26105,8 @@ No payment links or balance changes were retained.`);
       });
       const title = document.getElementById('transfer-modal-accessible-title');
       const submit = document.getElementById('transfer-submit-btn');
+      const convertButton = document.getElementById('transfer-convert-btn');
+      if (convertButton) convertButton.classList.toggle('hidden', !existing || !canConvertInternalTransfer(existing));
       if (existing) {
         from.value = String(existing.accountId);
         to.value = String(existing.transferToAccountId);
@@ -25977,6 +26122,87 @@ No payment links or balance changes were retained.`);
       }
       document.getElementById('transfer-modal').classList.remove('hidden');
     }
+    function canConvertInternalTransfer(transaction) {
+      if (!transaction || transaction.type !== 'Transfer' || !transaction.transferToAccountId) return false;
+      // Converting a transfer rewrites its two-account balance effect. Do not
+      // offer this for records whose external links would be orphaned.
+      if (transaction.refundOfTransactionId || transaction.reversalOfTransactionId || transaction.isReversal || transaction.debtPaymentId || transaction.calendarBillId || transaction.scheduledTransactionId) return false;
+      if (getCalendarBillsLinkedToTransactionId(transaction.id).length) return false;
+      if (getDebtPaymentLinkedReversals(transaction.id).length) return false;
+      if (transactionHasStatementReconciliation(transaction)) return false;
+      if ((transaction.transferStatementMatches || []).length || transaction.transferAddedSideRowId || (transaction.transferMergedEntries || []).length) return false;
+      return true;
+    }
+
+    function convertTransferToRegularTransaction() {
+      const id = String(transferEditingId || '');
+      const transaction = (state.transactions || []).find(t => String(t.id) === id);
+      if (!transaction || !canConvertInternalTransfer(transaction)) {
+        alert('This transfer has reconciliation or linked-record dependencies. Resolve those links before converting its transaction type.');
+        return;
+      }
+
+      // Open and populate the regular editor before dismissing Quick Transfer.
+      // This avoids losing the active editor context if the modal transition
+      // or a field renderer interrupts the hand-off.
+      // Some legacy editor helpers still resolve the current transaction through
+      // a global `tx` reference. Supply the selected record during editor setup,
+      // then restore the previous global so this does not leak into later actions.
+      const hadGlobalTx = Object.prototype.hasOwnProperty.call(window, 'tx');
+      const previousGlobalTx = window.tx;
+      try {
+        window.tx = transaction;
+        openTransactionModal(id);
+        const transactionModal = document.getElementById('transaction-modal');
+        if (!transactionModal || transactionModal.classList.contains('hidden')) {
+          throw new Error('The transaction editor did not open.');
+        }
+
+        const typeSelect = document.getElementById('tx-type');
+        if (!typeSelect || ![...typeSelect.options].some(option => option.value === 'Expense')) {
+          transactionModal.classList.add('hidden');
+          throw new Error('The regular transaction editor could not load the Expense transaction type.');
+        }
+
+        typeSelect.value = 'Expense';
+        document.getElementById('tx-transfer-to').value = '';
+        document.getElementById('tx-category').value = '';
+        updateSubcategoryDropdown();
+        document.getElementById('tx-subcategory').value = '';
+        updateTransactionTypeFields();
+
+        const title = document.getElementById('tx-modal-title');
+        if (title) title.textContent = 'Convert Transfer';
+        const save = document.querySelector('#transaction-form button[type="submit"]');
+        if (save) save.textContent = 'Save';
+        const notice = document.getElementById('tx-transfer-conversion-notice');
+        if (notice) notice.remove();
+
+        const form = document.getElementById('transaction-form');
+        if (form) {
+          const note = document.createElement('p');
+          note.id = 'tx-transfer-conversion-notice';
+          note.className = 'rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 px-3 py-2 text-xs';
+          note.textContent = 'You are converting an internal transfer. Choose the correct transaction type and category before saving. FinHub will reverse both transfer account effects and apply the new transaction effect.';
+          form.prepend(note);
+        }
+
+        // Dismiss Quick Transfer only after the regular editor is ready.
+        document.getElementById('transfer-modal')?.classList.add('hidden');
+        transferEditingId = null;
+        const transferTitle = document.getElementById('transfer-modal-accessible-title');
+        const transferSubmit = document.getElementById('transfer-submit-btn');
+        if (transferTitle) transferTitle.textContent = 'Transfer Between Accounts';
+        if (transferSubmit) transferSubmit.textContent = 'Transfer';
+      } catch (error) {
+        console.error('FinHub transfer conversion could not open:', error);
+        alert(error && error.message ? error.message : 'FinHub could not open the conversion editor. No transaction changes were saved.');
+      } finally {
+        if (hadGlobalTx) window.tx = previousGlobalTx;
+        else { try { delete window.tx; } catch (_) { window.tx = undefined; } }
+      }
+    }
+
     function closeTransferModal() {
       document.getElementById('transfer-modal').classList.add('hidden');
       transferEditingId = null;
@@ -27362,6 +27588,9 @@ function openTransactionModal(requestedEditId = null) {
           const idx = state.transactions.findIndex(t => String(t.id) === String(editId));
           if (idx >= 0) {
             const oldT = state.transactions[idx];
+            if (oldT.type === 'Transfer' && type !== 'Transfer' && !canConvertInternalTransfer(oldT)) {
+              alert('This transfer has reconciliation or linked-record dependencies. Resolve those links before changing its transaction type.'); return;
+            }
             const linkedBeforeEdit = oldT.calendarBillId ? (state.calendarBills || []).find(b => String(b.id) === String(oldT.calendarBillId)) : null;
             if (linkedBeforeEdit) {
               const expectedType = linkedBeforeEdit.type === 'income' ? 'Income' : linkedBeforeEdit.type === 'debt' ? 'Debt Payment' : 'Expense';
@@ -27376,6 +27605,7 @@ function openTransactionModal(requestedEditId = null) {
             if (loggedDebtAccount) applyDebtPrincipalBalanceEffect(loggedDebtAccount, Number(oldT.debtPrincipalAmount ?? linkedDebtPayment.principalAmount ?? oldT.amount) || 0, 'restore', linkedDebtPayment.debtBalanceSignBefore ?? oldT.debtBalanceSignBefore);
             applyTransactionBalanceEffect(oldT, -1);
             const updatedT = { ...oldT, id: editId, date, desc, vendor, type, category, subcategory, amount: transactionAmount, accountId, source: oldT.source || 'manual-entry', ...(oldT.statementDescription ? { statementDescription: oldT.statementDescription } : {}), ...(isRefund ? { refundOfTransactionId: String(refundOriginal.id), refundKind, refundOriginalCategory: refundOriginal.category || '' } : {}), ...(oldT.debtPaymentId || oldT.calendarBillId ? {} : { debtAccountId: relatedDebtAccountId || undefined }) };
+            if (type !== 'Transfer') delete updatedT.transferToAccountId;
             delete updatedT.splits;
             if (!isRefund) { delete updatedT.refundOfTransactionId; delete updatedT.refundKind; delete updatedT.refundOriginalCategory; }
             if (transactionNeedsStatementReview(oldT, updatedT)) updatedT.statementMatchNeedsReview = true;
@@ -41368,7 +41598,7 @@ html.dark body[data-finhub-theme] #tab-biweekly .fh-savings-add-button:hover {
   window.__fhPaychequeMainDisclosureInstalled = true;
 
   // Capture the planner buttons before any older generic toolbar handlers.
-  // Only the five top-level planner <details> elements are affected.
+  // On Overview, control its collapsible cards; in Budget Setup, control the five top-level budget sections.
   document.addEventListener('click', function (event) {
     const button = event.target && event.target.closest(
       '#tab-biweekly #fh-biweekly-disclosure-toolbar [data-fh-disclosure-action]'
@@ -41382,14 +41612,17 @@ html.dark body[data-finhub-theme] #tab-biweekly .fh-savings-add-button:hover {
     if (!page) return;
 
     const open = button.getAttribute('data-fh-disclosure-action') === 'expand';
-    const keys = ['income', 'fixed', 'debt', 'variable', 'savings'];
-    const sections = keys
-      .map(function (key) {
-        return page.querySelector(
-          ':scope details.fh-planner-section[data-planner-section="' + key + '"]'
-        );
-      })
-      .filter(Boolean);
+    const overview = page.querySelector('#fh-cashflow-view-overview');
+    const overviewIsVisible = overview && !overview.classList.contains('hidden');
+    const sections = overviewIsVisible
+      ? Array.from(overview.querySelectorAll('details.fh-cashflow-overview-disclosure'))
+      : ['income', 'fixed', 'debt', 'variable', 'savings']
+          .map(function (key) {
+            return page.querySelector(
+              ':scope details.fh-planner-section[data-planner-section="' + key + '"]'
+            );
+          })
+          .filter(Boolean);
 
     sections.forEach(function (section) {
       section.open = open;
@@ -45854,6 +46087,967 @@ html.fh-ipad-mini-portrait #tab-dashboard [data-dashboard-block="spending"] #spe
   window.addEventListener('orientationchange',function(){window.setTimeout(applyIpadMiniPortraitLayout,100);},{passive:true});
 })();
 </script>
+
+
+
+<style id="fh-cash-flow-planner-v1">
+  .fh-cashflow-nav{display:flex;gap:.45rem;flex-wrap:wrap;padding:.35rem;border:1px solid var(--fh-border,rgba(148,163,184,.3));border-radius:1rem;background:var(--fh-card,rgba(148,163,184,.06))}
+  .fh-cashflow-tab{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:40px;padding:.55rem .9rem;border:1px solid transparent;border-radius:.75rem;color:var(--fh-muted,#64748b);font-size:.78rem;font-weight:700;transition:background .15s ease,color .15s ease}
+  .fh-cashflow-tab.is-active{background:var(--fh-primary,#4f46e5);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+  .fh-cashflow-card{background:var(--fh-card,#fff);border:1px solid var(--fh-border,rgba(148,163,184,.28));border-radius:1rem;padding:1rem;min-width:0}
+  .fh-cashflow-muted{color:var(--fh-muted,#64748b)}
+  .fh-cashflow-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem}
+  .fh-cashflow-kpi{padding:1rem;border:1px solid var(--fh-border,rgba(148,163,184,.25));border-radius:.9rem;background:var(--fh-raised,rgba(148,163,184,.06));min-width:0}
+  .fh-cashflow-kpi-label{font-size:.68rem;color:var(--fh-muted,#64748b);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+  .fh-cashflow-kpi-value{font-size:clamp(1.1rem,2.3vw,1.55rem);font-weight:800;line-height:1.35;overflow-wrap:anywhere}
+  .fh-cashflow-event{display:grid;grid-template-columns:6.4rem minmax(0,1fr) auto;gap:.7rem;align-items:center;padding:.7rem 0;border-bottom:1px solid var(--fh-border,rgba(148,163,184,.18))}
+  .fh-cashflow-event:last-child{border-bottom:0}
+  .fh-cashflow-positive{color:#15945b}.fh-cashflow-negative{color:#dc526b}.fh-cashflow-warning{color:#d18a28}
+  .fh-cashflow-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
+  .fh-cashflow-account-option{display:flex;gap:.6rem;align-items:center;padding:.65rem;border:1px solid var(--fh-border,rgba(148,163,184,.22));border-radius:.7rem;font-size:.78rem}
+  .fh-cashflow-account-option input{width:1rem;height:1rem;accent-color:var(--fh-primary,#4f46e5)}
+  @media(max-width:760px){.fh-cashflow-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.fh-cashflow-settings-grid{grid-template-columns:1fr}.fh-cashflow-event{grid-template-columns:5rem minmax(0,1fr) auto;gap:.45rem}.fh-cashflow-tab{flex:1 1 calc(50% - .45rem)}}
+</style>
+
+<script id="fh-cash-flow-planner-engine-v1">
+(function(){
+  'use strict';
+  const DAY_MS=86400000;
+  const cashFlowTodayISO=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+  const cashFlowCents=value=>Number.isFinite(Number(value))?Math.round(Number(value)*100):0;
+  const cashFlowMoney=cents=>Math.round(Number(cents)||0)/100;
+  const cashFlowDateLabel=value=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(String(value||'')))return 'Date not set';const [y,m,d]=value.split('-').map(Number);return new Date(y,m-1,d,12).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});};
+  const cashFlowActiveAssets=()=>((state.accounts||[]).filter(a=>a&&a.type==='asset'&&!a.archived));
+  function getCashForecastSettings(){
+    const saved=state.cashFlowSettings&&typeof state.cashFlowSettings==='object'?state.cashFlowSettings:{};
+    const assets=cashFlowActiveAssets();
+    const defaultIds=assets.filter(a=>/chequing|checking|saving|cash/i.test(String(a.individualType||''))).map(a=>String(a.id));
+    const selected=Array.isArray(saved.selectedAccountIds)?saved.selectedAccountIds.map(String).filter(id=>assets.some(a=>String(a.id)===id)):defaultIds;
+    return {version:1,selectedAccountIds:selected,forecastMonths:[3,6,12,18,24].includes(Number(saved.forecastMonths))?Number(saved.forecastMonths):12,lowBalanceThresholdCents:Number.isSafeInteger(saved.lowBalanceThresholdCents)?Math.max(0,saved.lowBalanceThresholdCents):0};
+  }
+  function getForecastOpeningBalances(){
+    const settings=getCashForecastSettings(),selected=new Set(settings.selectedAccountIds),today=cashFlowTodayISO();
+    const accounts=cashFlowActiveAssets().filter(a=>selected.has(String(a.id)));
+    // FinHub applies a recorded transaction to the stored account balance when it is saved,
+    // even if the transaction date is in the future. Back those future-dated effects out of
+    // the opening position, then put them back on their dated forecast events below.
+    const futureDeltas=new Map();
+    (state.transactions||[]).forEach(tx=>{
+      const date=String(tx?.date||'').slice(0,10);if(!date||date<=today)return;
+      accounts.forEach(account=>{
+        const delta=typeof transactionBalanceDeltaForAccount==='function'?transactionBalanceDeltaForAccount(tx,account):0;
+        if(delta)futureDeltas.set(String(account.id),(futureDeltas.get(String(account.id))||0)+cashFlowCents(delta));
+      });
+    });
+    const accountBalancesCents={};
+    accounts.forEach(account=>{const id=String(account.id);accountBalancesCents[id]=cashFlowCents(account.balance)-(futureDeltas.get(id)||0);});
+    const balanceCents=Object.values(accountBalancesCents).reduce((sum,cents)=>sum+cents,0);
+    return {accounts,balanceCents,accountIds:accounts.map(a=>String(a.id)),accountBalancesCents,futureDeltasCents:[...futureDeltas.values()].reduce((sum,cents)=>sum+cents,0)};
+  }
+  function getForecastCurrentEarmarks(accountIds,opening){
+    const selected=new Set((accountIds||[]).map(String));
+    if(typeof unifiedSavingsFundsLedger!=='function'||typeof getUnifiedSavingsFundActualBalance!=='function')return 0;
+    const funds=(unifiedSavingsFundsLedger().funds||[]).filter(f=>f&&f.status!=='archived'&&selected.has(String(f.linkedAccountId||'')));
+    const shared=new Map(),dedicated=new Set();
+    funds.forEach(f=>{const id=String(f.linkedAccountId||'');if(!id)return;if(f.balanceMode==='dedicated')dedicated.add(id);else shared.set(id,(shared.get(id)||0)+Math.max(0,cashFlowCents(getUnifiedSavingsFundActualBalance(f))));});
+    const balances=opening?.accountBalancesCents||{};
+    return (opening?.accounts||[]).reduce((sum,a)=>{const id=String(a.id),dedicatedCents=dedicated.has(id)?Math.max(0,Number(balances[id])||0):0;return sum+Math.max(shared.get(id)||0,dedicatedCents);},0);
+  }
+  function getForecastHouseholdAmounts(bill){
+    const activeIds=new Set((state.householdSettlements||[]).filter(x=>!x.reversedAt&&x.status!=='void'&&x.status!=='reversed').map(x=>String(x.id)));
+    const allocations=Array.isArray(bill.householdSettlementAllocations)?bill.householdSettlementAllocations:[];
+    const active=allocations.filter(x=>activeIds.has(String(x.settlementId)));
+    const jointIds=new Set(allocations.map(x=>String(x.jointBillId)));
+    const ym=String(bill.date||'').slice(0,7);
+    const obligation=(state.jointBills||[]).filter(x=>jointIds.has(String(x.id))&&String(x.ym||'')===ym).reduce((sum,item)=>{
+      const gross=cashFlowCents(item.amount),pct=Math.max(0,Number(item.splitPct)||0);
+      const adjustments=(state.jointAdjustments||[]).filter(a=>!a.reversedAt&&a.status!=='void'&&String(a.billId)===String(item.id)&&String(a.ym)===ym).reduce((n,a)=>n+(a.type==='additional'?1:-1)*Math.abs(Number(a.amountCents)||0),0);
+      return sum+Math.max(0,Math.round(gross*pct/100)+adjustments);
+    },0);
+    const paid=active.reduce((sum,x)=>sum+Math.max(0,Number(x.amountCents)||0),0);
+    return {amountCents:obligation,paidCents:paid};
+  }
+  function buildForecastLedgerEvents(fromDate,toDate,accountIds){
+    const selected=new Set(accountIds.map(String)),events=[];
+    const seen=new Set();
+    (state.transactions||[]).forEach(tx=>{
+      if(!tx||!tx.id||seen.has(String(tx.id)))return;seen.add(String(tx.id));
+      const date=String(tx.date||'').slice(0,10);if(date<fromDate||date>toDate||!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
+      let deltaCents=0;
+      cashFlowActiveAssets().filter(a=>selected.has(String(a.id))).forEach(account=>{
+        const delta=typeof transactionBalanceDeltaForAccount==='function'?transactionBalanceDeltaForAccount(tx,account):0;
+        deltaCents+=cashFlowCents(delta);
+      });
+      if(!deltaCents)return;
+      events.push({id:`ledger:${tx.id}`,sourceType:'ledger',sourceId:String(tx.id),eventDate:date,amountCents:Math.abs(deltaCents),cashImpactCents:deltaCents,classification:tx.type==='Income'?'income':tx.type==='Transfer'?'transfer':tx.type==='Debt Payment'?'debt':'expense',status:'recorded',label:String(tx.vendor||tx.desc||tx.type||'Recorded Ledger entry'),accountId:String(tx.accountId||''),requiresReview:false});
+    });
+    return events;
+  }
+  function buildForecastCalendarEvents(fromDate,toDate,accountIds){
+    const selected=new Set(accountIds.map(String)),events=[],warnings=[];
+    (state.calendarBills||[]).forEach(bill=>{
+      if(!bill||bill.recurrenceOccurrenceDeleted)return;
+      const date=String(bill.date||'').slice(0,10);if(date<fromDate||date>toDate||!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
+      const accountId=String(bill.accountId||bill.depositAccountId||'');
+      if(!accountId||!selected.has(accountId)){
+        if(!accountId)warnings.push({date,label:String(bill.vendor||bill.desc||'Scheduled item'),message:'No funding or deposit account is assigned; excluded from the cash total.'});
+        return;
+      }
+      // Household settlement reads its own allocation ledger here. Avoid the existing
+      // Calendar settlement helper for these records because that helper also refreshes
+      // legacy paid-status fields on the bill while rendering.
+      const settlement=bill.householdSettlementManaged?{paidCents:0,transactions:[],validTransactions:[],missingIds:[]}:(typeof getCalendarBillSettlement==='function'?getCalendarBillSettlement(bill):{paidCents:0,transactions:[],validTransactions:[],missingIds:[]});
+      let amountCents=cashFlowCents(bill.amount),paidCents=Math.max(0,Number(settlement.paidCents)||0),household=false;
+      if(bill.householdSettlementManaged){const householdAmounts=getForecastHouseholdAmounts(bill);amountCents=householdAmounts.amountCents;paidCents=householdAmounts.paidCents;household=true;}
+      const missing=(settlement.missingIds||[]).length>0;
+      const invalid=(settlement.transactions||[]).length!==(settlement.validTransactions||[]).length;
+      const legacyUnlinked=!!bill.paid&&!(settlement.transactions||[]).length&&!missing&&!household;
+      const needsReview=missing||invalid||legacyUnlinked||!!bill.amountNeedsReview||bill.amountConfirmed===false;
+      if(legacyUnlinked){
+        paidCents=0; // Never treat an unverified paid flag as proof of cash movement.
+        if(bill.type==='income'){
+          warnings.push({date,label:String(bill.vendor||bill.desc||'Scheduled income'),message:'Marked received without a verified Ledger deposit; excluded from projected income.',level:'review'});
+          return;
+        }
+      }
+      const remainingCents=Math.max(0,amountCents-paidCents);
+      if(remainingCents<=0)return;
+      const income=bill.type==='income';
+      const impact=income?remainingCents:-remainingCents;
+      events.push({id:`calendar:${bill.id}`,sourceType:'calendar',sourceId:String(bill.id),eventDate:date,amountCents:remainingCents,cashImpactCents:impact,classification:income?'income':bill.type==='debt'?'debt':'bill',status:needsReview?'needs-review':paidCents>0?'partially-settled':'scheduled',label:String(bill.vendor||bill.desc||(bill.type==='debt'?'Debt payment':'Scheduled item')),accountId,obligationId:String(bill.recurrenceRootId||bill.id),matchedTransactionIds:(settlement.validTransactions||[]).map(tx=>String(tx.id)),householdAdjusted:household,requiresReview:needsReview});
+      if(needsReview)warnings.push({date,label:String(bill.vendor||bill.desc||'Scheduled item'),message:missing?'A linked payment reference is missing.':invalid?'A linked payment needs review.':legacyUnlinked?'Marked paid without a verified Ledger transaction.':'Scheduled amount needs review.'});
+    });
+    return {events,warnings};
+  }
+  function deduplicateForecastEvents(events){
+    const seen=new Set();return events.filter(event=>{const key=String(event.id||`${event.sourceType}:${event.sourceId}:${event.eventDate}`);if(seen.has(key))return false;seen.add(key);return true;});
+  }
+  function calculateVariableSpendingOutlook(fromDate,toDate){
+    const rows=[],warnings=[];
+    if(typeof getVariablePoolAllocationState!=='function'||typeof getVariablePoolActuals!=='function')return {rows,warnings,totalRemainingCents:0,totalPlannedCents:0,totalSpentCents:0};
+    const startMonth=String(fromDate).slice(0,7),endMonth=String(toDate).slice(0,7);
+    const [sy,sm]=startMonth.split('-').map(Number),[ey,em]=endMonth.split('-').map(Number);
+    let cursor=new Date(sy,sm-1,1,12),last=new Date(ey,em-1,1,12);
+    while(cursor<=last){
+      const period=`${cursor.getFullYear()}-${String(cursor.getMonth()+1).padStart(2,'0')}`;
+      const zbb=state.zbbTemplates&&state.zbbTemplates[period];
+      if(zbb&&Array.isArray(zbb.variable)&&zbb.variable.length){
+        for(let cycle=1;cycle<=3;cycle++){
+          const savedRec=state.zbbPoolTracking?.[period]?.[cycle];
+          if(!savedRec||!savedRec.startDate||!savedRec.endDate||savedRec.endDate<savedRec.startDate)continue;
+          if(savedRec.endDate<fromDate||savedRec.startDate>toDate)continue;
+          const allocation=getVariablePoolAllocationState(zbb,cycle,period);
+          const actual=getVariablePoolActuals(period,cycle,zbb);
+          const plannedCents=cashFlowCents((Number(actual.basePool)||0)+(Number(actual.carryIn)||0));
+          const spentCents=cashFlowCents(actual.actuals);
+          const remainingCents=plannedCents-spentCents;
+          const activeStart=savedRec.startDate>fromDate?savedRec.startDate:fromDate;
+          const activeEnd=savedRec.endDate<toDate?savedRec.endDate:toDate;
+          const days=Math.max(1,Math.round((new Date(`${activeEnd}T12:00:00`)-new Date(`${activeStart}T12:00:00`))/DAY_MS)+1);
+          const futureStart=savedRec.startDate>fromDate?savedRec.startDate:(fromDate<savedRec.endDate?fromDate:savedRec.endDate);
+          const futureDays=Math.max(0,Math.round((new Date(`${savedRec.endDate}T12:00:00`)-new Date(`${futureStart}T12:00:00`))/DAY_MS)+1);
+          const estimateDays=Math.max(0,Math.round((new Date(`${savedRec.endDate}T12:00:00`)-new Date(`${fromDate}T12:00:00`))/DAY_MS)+1);
+          const dailyPaceCents=futureDays>0&&remainingCents>0?Math.round(remainingCents/futureDays):0;
+          const ambiguous=(actual.ambiguousTransactionIds||[]).length;
+          rows.push({id:`${period}:P${cycle}`,period,cycle,startDate:savedRec.startDate,endDate:savedRec.endDate,plannedCents,spentCents,remainingCents,dailyPaceCents,daysRemaining:futureDays,allocationCount:Object.keys(allocation.allocations||{}).length,ambiguousCount:ambiguous,overlap:savedRec.startDate<fromDate&&savedRec.endDate>=fromDate});
+          if(ambiguous)warnings.push({date:activeStart,label:`${period} · Paycheque ${cycle} spending`,message:`${ambiguous} transaction(s) fall in overlapping spending windows and are excluded from the pool actuals until the dates are corrected.`});
+        }
+      }
+      cursor.setMonth(cursor.getMonth()+1);
+    }
+    return {rows,warnings,totalRemainingCents:rows.reduce((n,r)=>n+r.remainingCents,0),totalPlannedCents:rows.reduce((n,r)=>n+r.plannedCents,0),totalSpentCents:rows.reduce((n,r)=>n+r.spentCents,0)};
+  }
+  function renderVariableSpendingOutlook(model){
+    const outlook=model.variableSpending||{rows:[],warnings:[],totalRemainingCents:0,totalPlannedCents:0,totalSpentCents:0};
+    if(!outlook.rows.length)return '<div class="fh-cashflow-card"><h3 class="font-bold">Variable spending outlook</h3><p class="text-xs fh-cashflow-muted mt-2">No dated paycheque spending pools were found in this forecast window. Set the spending dates in Budget Setup to include this allowance.</p></div>';
+    const rows=outlook.rows.map(row=>{const over=row.remainingCents<0;const remaining=Math.max(0,row.remainingCents);return `<div class="py-3 border-b last:border-0" style="border-color:var(--fh-border)"><div class="flex flex-wrap justify-between gap-2"><div><strong class="text-sm">${escapeHtml(row.period)} · Paycheque ${row.cycle}</strong><div class="text-[10px] fh-cashflow-muted">${cashFlowDateLabel(row.startDate)} – ${cashFlowDateLabel(row.endDate)} · ${row.daysRemaining} days remaining</div></div><div class="text-right"><strong class="accounting-num ${over?'fh-cashflow-negative':'fh-cashflow-positive'}">${formatFinancial(cashFlowMoney(row.remainingCents))} ${over?'over':'remaining'}</strong><div class="text-[10px] fh-cashflow-muted">${row.dailyPaceCents?`${formatFinancial(cashFlowMoney(row.dailyPaceCents))}/day planned pace`:'No remaining daily spend'}</div></div></div><div class="grid grid-cols-2 gap-3 mt-2 text-xs"><div><span class="fh-cashflow-muted">Allowance incl. carry-in</span><strong class="block accounting-num">${formatFinancial(cashFlowMoney(row.plannedCents))}</strong></div><div><span class="fh-cashflow-muted">Actual purchases</span><strong class="block accounting-num">${formatFinancial(cashFlowMoney(row.spentCents))}</strong></div></div>${row.ambiguousCount?`<p class="text-[10px] fh-cashflow-warning mt-2">${row.ambiguousCount} transaction(s) excluded due to overlapping spending windows.</p>`:''}</div>`;}).join('');
+    return `<div class="fh-cashflow-card"><div class="flex flex-wrap justify-between gap-3"><div><h3 class="font-bold">Variable spending outlook</h3><p class="text-xs fh-cashflow-muted">Existing paycheque pool allowances less purchases already recorded.</p></div><div class="text-right"><strong class="text-lg accounting-num">${formatFinancial(cashFlowMoney(outlook.totalRemainingCents))}</strong><div class="text-[10px] fh-cashflow-muted">Net pool remaining</div></div></div><div class="grid grid-cols-3 gap-2 mt-3"><div><div class="text-[10px] fh-cashflow-muted">Planned</div><strong class="accounting-num">${formatFinancial(cashFlowMoney(outlook.totalPlannedCents))}</strong></div><div><div class="text-[10px] fh-cashflow-muted">Spent</div><strong class="accounting-num">${formatFinancial(cashFlowMoney(outlook.totalSpentCents))}</strong></div><div><div class="text-[10px] fh-cashflow-muted">Remaining</div><strong class="accounting-num">${formatFinancial(cashFlowMoney(outlook.totalRemainingCents))}</strong></div></div><div class="mt-2">${rows}</div><p class="text-[10px] fh-cashflow-muted mt-2">This is a virtual budget envelope, not a bank withdrawal. Purchases reduce the envelope once; they are not added again as projected cash outflows. The bank cash forecast continues to use Ledger and Calendar cash movements.</p></div>`;
+  }
+  function calculateForecastBalances(){
+    const settings=getCashForecastSettings(),opening=getForecastOpeningBalances(),today=cashFlowTodayISO();
+    const start=new Date();start.setHours(0,0,0,0);const end=new Date(start.getFullYear(),start.getMonth()+settings.forecastMonths,start.getDate());
+    const endISO=`${end.getFullYear()}-${String(end.getMonth()+1).padStart(2,'0')}-${String(end.getDate()).padStart(2,'0')}`;
+    const ledger=buildForecastLedgerEvents(today,endISO,opening.accountIds);
+    const calendar=buildForecastCalendarEvents(today,endISO,opening.accountIds);
+    const events=deduplicateForecastEvents([...ledger,...calendar.events]).sort((a,b)=>a.eventDate.localeCompare(b.eventDate)||String(a.id).localeCompare(String(b.id)));
+    const byDate=new Map();events.forEach(event=>byDate.set(event.eventDate,(byDate.get(event.eventDate)||0)+event.cashImpactCents));
+    let running=opening.balanceCents;const daily=[];const cursor=new Date(start);
+    while(cursor<=end){const date=`${cursor.getFullYear()}-${String(cursor.getMonth()+1).padStart(2,'0')}-${String(cursor.getDate()).padStart(2,'0')}`;const net=byDate.get(date)||0;running+=net;daily.push({date,openingOrClosingCents:running,netCents:net});cursor.setDate(cursor.getDate()+1);}
+    const threshold=settings.lowBalanceThresholdCents;const warnings=[...calendar.warnings];let priorLevel='';
+    daily.forEach(day=>{const level=day.openingOrClosingCents<0?'negative':threshold>0&&day.openingOrClosingCents<threshold?'low':'';if(level&&level!==priorLevel){warnings.push({date:day.date,label:level==='negative'?'Projected negative cash':'Low cash warning',message:level==='negative'?`Projected selected-account cash falls below zero (${formatFinancial(cashFlowMoney(day.openingOrClosingCents))}).`:`Projected cash falls below your ${formatFinancial(cashFlowMoney(threshold))} threshold.`,level});}priorLevel=level;});
+    const earmarkedCents=getForecastCurrentEarmarks(opening.accountIds,opening);
+    const variableSpending=calculateVariableSpendingOutlook(today,endISO);
+    variableSpending.warnings.forEach(w=>warnings.push(w));
+    const nextIncome=events.find(e=>e.classification==='income'&&e.cashImpactCents>0);
+    const upcomingOutflows=events.filter(e=>e.cashImpactCents<0&&(!nextIncome||e.eventDate<=nextIncome.eventDate)).reduce((sum,e)=>sum+Math.abs(e.cashImpactCents),0);
+    return {settings,opening,events,daily,warnings,endISO,endingCashCents:running,earmarkedCents,spendableCashCents:opening.balanceCents-earmarkedCents,nextIncome,upcomingOutflows,variableSpending,lowest:daily.reduce((min,d)=>d.openingOrClosingCents<min.openingOrClosingCents?d:min,daily[0]||{date:today,openingOrClosingCents:opening.balanceCents})};
+  }
+  function cashFlowEventHtml(event){
+    const sign=event.cashImpactCents>=0?'+':'−',cls=event.cashImpactCents>=0?'fh-cashflow-positive':'fh-cashflow-negative';
+    const status=event.status==='needs-review'?'<span class="fh-cashflow-warning text-[10px] font-bold">Needs review</span>':event.status==='actual'?'<span class="text-[10px] font-semibold fh-cashflow-muted">Actual</span>':event.status==='partially-settled'?'<span class="text-[10px] font-semibold fh-cashflow-muted">Part-paid</span>':event.status==='recorded'?'<span class="text-[10px] font-semibold fh-cashflow-muted">Recorded</span>':'<span class="text-[10px] font-semibold fh-cashflow-muted">Scheduled</span>';
+    return `<div class="fh-cashflow-event"><div class="text-xs font-semibold fh-cashflow-muted">${event.eventDate.slice(5,7)}/${event.eventDate.slice(8,10)}</div><div class="min-w-0"><div class="text-sm font-semibold truncate">${escapeHtml(event.label)}</div><div>${status}${event.householdAdjusted?' · <span class="text-[10px] fh-cashflow-muted">Your household share</span>':''}</div></div><div class="text-sm font-bold accounting-num ${cls} whitespace-nowrap">${sign}${formatFinancial(cashFlowMoney(Math.abs(event.cashImpactCents)))}</div></div>`;
+  }
+  function renderCashFlowSettings(){
+    const settings=getCashForecastSettings(),assets=cashFlowActiveAssets();window.fhCashFlowAccountDraft=[...settings.selectedAccountIds];
+    const options=assets.map(a=>{const id=String(a.id),checked=settings.selectedAccountIds.includes(id);return `<label class="fh-cashflow-account-option"><input type="checkbox" value="${escapeHtml(id)}" ${checked?'checked':''} onchange="cashFlowAccountSelectionChanged()"><span class="min-w-0"><strong class="block">${escapeHtml(a.name||'Unnamed account')}</strong><span class="fh-cashflow-muted text-[10px]">${escapeHtml(a.individualType||'Asset account')}${/investment/i.test(String(a.individualType||''))?' · Optional investment':''}</span></span></label>`;}).join('');
+    return `<details class="fh-cashflow-card" id="fh-cashflow-settings"><summary class="cursor-pointer flex items-center justify-between gap-3"><span class="font-bold text-sm"><i class="fa-solid fa-sliders mr-2" aria-hidden="true"></i>Forecast settings</span><span class="text-xs fh-cashflow-muted">${settings.selectedAccountIds.length} account(s) selected · ${settings.forecastMonths} months</span></summary><div class="pt-4 space-y-4"><div><div class="font-semibold text-xs mb-2">Accounts included in cash forecast</div><div class="fh-cashflow-settings-grid">${options||'<p class="text-xs fh-cashflow-muted">Add an active asset account to use the cash forecast.</p>'}</div><p class="text-[10px] fh-cashflow-muted mt-2">Chequing and savings are selected by default. Investments are opt-in. You can change the selection here without changing Dashboard or Available to Spend settings.</p></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><label class="text-xs font-semibold">Forecast horizon<select id="fh-cashflow-horizon" class="block mt-1 w-full rounded-lg border px-3 py-2 bg-transparent"><option value="3" ${settings.forecastMonths===3?'selected':''}>3 months</option><option value="6" ${settings.forecastMonths===6?'selected':''}>6 months</option><option value="12" ${settings.forecastMonths===12?'selected':''}>12 months</option><option value="18" ${settings.forecastMonths===18?'selected':''}>18 months</option><option value="24" ${settings.forecastMonths===24?'selected':''}>24 months</option></select></label><label class="text-xs font-semibold">Low-balance warning threshold ($)<input id="fh-cashflow-threshold" type="number" min="0" step="0.01" value="${(settings.lowBalanceThresholdCents/100).toFixed(2)}" class="block mt-1 w-full rounded-lg border px-3 py-2 bg-transparent"></label></div><div class="flex justify-end"><button type="button" class="px-4 py-2 rounded-lg text-white text-xs font-bold theme-bg" onclick="saveCashFlowSettings()">Save forecast settings</button></div></div></details>`;
+  }
+  function cashFlowAccountSelectionChanged(){const host=document.getElementById('fh-cashflow-settings');if(!host)return;window.fhCashFlowAccountDraft=[...host.querySelectorAll('input[type="checkbox"]:checked')].map(x=>String(x.value));}
+  function saveCashFlowSettings(){
+    const host=document.getElementById('fh-cashflow-settings');if(!host)return;
+    const ids=[...host.querySelectorAll('input[type="checkbox"]:checked')].map(x=>String(x.value));
+    const horizon=Number(document.getElementById('fh-cashflow-horizon')?.value)||12;
+    const threshold=Math.max(0,cashFlowCents(document.getElementById('fh-cashflow-threshold')?.value||0));
+    state.cashFlowSettings={version:1,selectedAccountIds:ids,forecastMonths:[3,6,12,18,24].includes(horizon)?horizon:12,lowBalanceThresholdCents:threshold};
+    saveData();renderCashFlowPlanner();
+  }
+  function renderCashFlowOverview(model){
+    const host=document.getElementById('fh-cashflow-view-overview');if(!host)return;
+    const next=model.nextIncome;const nextLabel=next?cashFlowDateLabel(next.eventDate):'No upcoming income scheduled';
+    const obligation=model.upcomingOutflows;
+    const warnings=model.warnings.filter(w=>w.level==='negative'||w.level==='low');
+    const reviewWarnings=model.warnings.filter(w=>w.level!=='negative'&&w.level!=='low');
+    const upcoming=model.events.filter(e=>e.eventDate>=cashFlowTodayISO()).slice(0,7);
+    const paydayCards=[];
+    const today=new Date();
+    for(let offset=0;offset<3;offset++){
+      const month=new Date(today.getFullYear(),today.getMonth()+offset,1,12);
+      const period=`${month.getFullYear()}-${String(month.getMonth()+1).padStart(2,'0')}`;
+      const template=state.zbbTemplates&&state.zbbTemplates[period];
+      if(!template)continue;
+      const scheduled=getScheduledPaydaysForMonth(period)||[];
+      scheduled.forEach((date,index)=>{
+        if(!date)return;
+        const cycle=index+1;
+        const dateISO=`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+        if(dateISO<cashFlowTodayISO())return;
+        const totals=calculateZbbCycleTotals(template,cycle,period);
+        const draft=state.cashFlowPaydayDrafts&&state.cashFlowPaydayDrafts[cashFlowPaydayDraftKey(period,cycle)];
+        const status=draft?.status==='approved'?'Approved':draft?'Draft ready':'Not prepared';
+        const statusClass=draft?.status==='approved'?'fh-cashflow-positive':draft?'fh-cashflow-warning':'fh-cashflow-muted';
+        paydayCards.push({period,cycle,dateISO,totals,status,statusClass});
+      });
+    }
+    const paydayOverview=paydayCards.slice(0,6).map(item=>`<div class="rounded-xl border p-3" style="border-color:var(--fh-border)"><div class="flex justify-between gap-2"><div><div class="text-sm font-semibold">${cashFlowDateLabel(item.dateISO)} · Paycheque ${item.cycle}</div><div class="text-[10px] fh-cashflow-muted">${escapeHtml(item.period)}</div></div><span class="text-[10px] font-bold ${item.statusClass}">${item.status}</span></div><div class="grid grid-cols-2 gap-2 mt-2 text-xs"><div><span class="fh-cashflow-muted">Allocations</span><strong class="block accounting-num">${formatFinancial(item.totals.allocations)}</strong></div><div><span class="fh-cashflow-muted">Remaining</span><strong class="block accounting-num ${item.totals.remaining<0?'fh-cashflow-negative':'fh-cashflow-positive'}">${formatFinancial(item.totals.remaining)}</strong></div></div><button type="button" class="mt-2 text-xs font-bold theme-text" onclick="openCashFlowPayday('${item.period}',${item.cycle})">${item.status==='Approved'?'View approved plan':'Open payday plan'} <i class="fa-solid fa-arrow-right ml-1"></i></button></div>`).join('');
+    host.innerHTML=`<div class="fh-cashflow-kpis"><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label">Starting cash</div><div class="fh-cashflow-kpi-value accounting-num">${formatFinancial(cashFlowMoney(model.opening.balanceCents))}</div><div class="text-[10px] fh-cashflow-muted">Before future-dated Ledger entries</div></div><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label">Spendable cash</div><div class="fh-cashflow-kpi-value accounting-num">${formatFinancial(cashFlowMoney(model.spendableCashCents))}</div><div class="text-[10px] fh-cashflow-muted">After current savings earmarks</div></div><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label">Next expected income</div><div class="fh-cashflow-kpi-value text-base">${nextLabel}</div><div class="text-[10px] fh-cashflow-muted">${next?formatFinancial(cashFlowMoney(next.cashImpactCents)):'Check Calendar schedules'}</div></div><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label">Upcoming outflows</div><div class="fh-cashflow-kpi-value accounting-num">${formatFinancial(cashFlowMoney(obligation))}</div><div class="text-[10px] fh-cashflow-muted">Through next expected income</div></div></div>
+      <div class="fh-cashflow-card"><div class="flex items-center justify-between gap-3 mb-2"><div><h3 class="font-bold">Upcoming cash flow</h3><p class="text-xs fh-cashflow-muted">Recorded future-dated Ledger entries and remaining scheduled amounts.</p></div><button type="button" class="text-xs font-bold theme-text" onclick="setCashFlowView('forecast')">Full forecast <i class="fa-solid fa-arrow-right ml-1"></i></button></div>${upcoming.length?upcoming.map(cashFlowEventHtml).join(''):'<p class="text-sm fh-cashflow-muted py-4">No upcoming cash-flow events were found for the selected accounts.</p>'}</div>
+      <div class="fh-cashflow-card"><div class="flex items-center justify-between gap-3"><div><h3 class="font-bold">Cash-flow health</h3><p class="text-xs fh-cashflow-muted">Projected through ${cashFlowDateLabel(model.endISO)}.</p></div><strong class="text-sm accounting-num">${formatFinancial(cashFlowMoney(model.endingCashCents))}</strong></div>${warnings.length?`<div class="mt-3 space-y-2">${warnings.slice(0,4).map(w=>`<div class="flex gap-2 text-xs"><i class="fa-solid fa-triangle-exclamation fh-cashflow-warning mt-0.5"></i><span><strong>${escapeHtml(w.label)}</strong> · ${cashFlowDateLabel(w.date)}<span class="block fh-cashflow-muted">${escapeHtml(w.message)}</span></span></div>`).join('')}</div>`:'<p class="text-xs fh-cashflow-positive mt-3"><i class="fa-solid fa-circle-check mr-1"></i>No low or negative cash-balance warnings in this forecast.</p>'}</div>
+      <div class="fh-cashflow-card"><div class="flex items-center justify-between gap-3 mb-3"><div><h3 class="font-bold">Upcoming payday plans</h3><p class="text-xs fh-cashflow-muted">Existing budget allocations and draft approval status.</p></div><button type="button" class="text-xs font-bold theme-text" onclick="setCashFlowView('paydays')">All paydays <i class="fa-solid fa-arrow-right ml-1"></i></button></div>${paydayOverview||'<p class="text-xs fh-cashflow-muted">No upcoming paydays were found in the next three months. Check your Budget Setup schedule.</p>'}</div>
+      ${renderVariableSpendingOutlook(model)}
+      ${reviewWarnings.length?`<div class="fh-cashflow-card"><h3 class="font-bold text-sm mb-2">Items needing review <span class="fh-cashflow-warning">${reviewWarnings.length}</span></h3>${reviewWarnings.slice(0,3).map(w=>`<div class="py-1 text-xs"><strong>${cashFlowDateLabel(w.date)} · ${escapeHtml(w.label)}</strong><span class="block fh-cashflow-muted">${escapeHtml(w.message)}</span></div>`).join('')}</div>`:''}
+      ${renderCashFlowSettings()}`;
+  }
+  function renderCashFlowPaydays(){
+    const host=document.getElementById('fh-cashflow-view-paydays');if(!host)return;
+    const period=String(state.selectedZbbPeriod||blankPeriod),cycle=Math.max(1,Math.min(3,Number(state.selectedPayCycle)||1));
+    const zbb=typeof getActiveZbbTemplate==='function'?getActiveZbbTemplate():{};
+    const totals=typeof calculateZbbCycleTotals==='function'?calculateZbbCycleTotals(zbb,cycle,period):{income:0,bills:0,debt:0,variable:0,savings:0,allocations:0,remaining:0};
+    const paydays=typeof getScheduledPaydaysForMonth==='function'?getScheduledPaydaysForMonth(period):[];
+    const payday=paydays[cycle-1];const dateText=payday?cashFlowDateLabel(`${payday.getFullYear()}-${String(payday.getMonth()+1).padStart(2,'0')}-${String(payday.getDate()).padStart(2,'0')}`):'Payday not configured';
+    host.innerHTML=`<div class="fh-cashflow-card"><div class="flex flex-wrap items-start justify-between gap-3"><div><p class="text-xs fh-cashflow-muted">Existing Paycheque Budget Planner · ${escapeHtml(period)}</p><h3 class="text-xl font-bold">Paycheque ${cycle}</h3><p class="text-xs fh-cashflow-muted">${dateText}</p></div><button type="button" class="px-3 py-2 rounded-lg text-white text-xs font-bold theme-bg" onclick="setCashFlowView('budget')">Open Budget Setup</button></div><div class="fh-cashflow-kpis mt-4"><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label">Income</div><div class="fh-cashflow-kpi-value accounting-num">${formatFinancial(totals.income)}</div></div><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label">Allocations</div><div class="fh-cashflow-kpi-value accounting-num">${formatFinancial(totals.allocations)}</div></div><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label">Bills + debt</div><div class="fh-cashflow-kpi-value accounting-num">${formatFinancial(totals.bills+totals.debt)}</div></div><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label">Remaining</div><div class="fh-cashflow-kpi-value accounting-num ${totals.remaining<0?'fh-cashflow-negative':'fh-cashflow-positive'}">${formatFinancial(totals.remaining)}</div></div></div><div class="mt-4 space-y-2 text-sm"><div class="flex justify-between"><span class="fh-cashflow-muted">Bills</span><strong>${formatFinancial(totals.bills)}</strong></div><div class="flex justify-between"><span class="fh-cashflow-muted">Debt</span><strong>${formatFinancial(totals.debt)}</strong></div><div class="flex justify-between"><span class="fh-cashflow-muted">Spending pool</span><strong>${formatFinancial(totals.variable)}</strong></div><div class="flex justify-between"><span class="fh-cashflow-muted">Savings</span><strong>${formatFinancial(totals.savings)}</strong></div></div><p class="text-xs fh-cashflow-muted mt-4">This view reads your existing saved budget. It does not generate or approve a new allocation, change a budget line, create a Ledger transaction, or move money.</p></div><div id="fh-cashflow-payday-draft" class="mt-4"></div>`;
+    renderCashFlowPaydayDraftPanel();
+  }
+  // Stage 7: temporary what-if scenarios. These are in-memory only and
+  // never alter Ledger entries, account balances, or approved budgets.
+  let cashFlowWhatIfScenarios=[];
+  function cashFlowScenarioImpact(model){
+    const dailyMap=new Map((model.daily||[]).map(day=>[day.date,0]));
+    const scenarioEvents=[];
+    cashFlowWhatIfScenarios.forEach(item=>{
+      const start=new Date(`${item.date}T12:00:00`);
+      if(Number.isNaN(start.getTime()))return;
+      const last=new Date(`${model.endISO}T12:00:00`);
+      const add=(date)=>{
+        const iso=`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+        if(iso<item.date||iso>model.endISO)return;
+        const delta=(item.type==='income'?1:-1)*item.amountCents;
+        if(dailyMap.has(iso))dailyMap.set(iso,dailyMap.get(iso)+delta);
+        scenarioEvents.push({date:iso,label:item.label,delta});
+      };
+      if(item.frequency==='monthly'){
+        const day=start.getDate();
+        const cursor=new Date(start.getFullYear(),start.getMonth(),1,12);
+        while(cursor<=last){
+          const date=new Date(cursor.getFullYear(),cursor.getMonth(),Math.min(day,new Date(cursor.getFullYear(),cursor.getMonth()+1,0,12).getDate()),12);
+          if(date>=start)add(date);
+          cursor.setMonth(cursor.getMonth()+1);
+        }
+      }else add(start);
+    });
+    let running=0,lowest=null;
+    const daily=(model.daily||[]).map(day=>{
+      running+=dailyMap.get(day.date)||0;
+      const adjusted=day.openingOrClosingCents+running;
+      const row={...day,scenarioBalanceCents:adjusted};
+      if(!lowest||adjusted<lowest.scenarioBalanceCents)lowest=row;
+      return row;
+    });
+    return {daily,events:scenarioEvents,endingCashCents:daily.length?daily[daily.length-1].scenarioBalanceCents:model.endingCashCents,lowest:lowest||{date:cashFlowTodayISO(),scenarioBalanceCents:model.opening.balanceCents}};
+  }
+  window.addCashFlowWhatIfScenario=function(){
+    const label=String(document.getElementById('fh-whatif-label')?.value||'').trim();
+    const type=String(document.getElementById('fh-whatif-type')?.value||'expense');
+    const amount=Number(document.getElementById('fh-whatif-amount')?.value);
+    const date=String(document.getElementById('fh-whatif-date')?.value||'');
+    const frequency=String(document.getElementById('fh-whatif-frequency')?.value||'once');
+    if(!label){alert('Add a short description for this scenario.');return;}
+    if(!Number.isFinite(amount)||amount<=0){alert('Enter an amount greater than zero.');return;}
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<cashFlowTodayISO()){alert('Choose today or a future date.');return;}
+    cashFlowWhatIfScenarios.push({id:`whatif-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,label,type,amountCents:Math.round(amount*100),date,frequency});
+    renderCashFlowForecast(calculateForecastBalances());
+  };
+  window.removeCashFlowWhatIfScenario=function(id){
+    cashFlowWhatIfScenarios=cashFlowWhatIfScenarios.filter(item=>item.id!==id);
+    renderCashFlowForecast(calculateForecastBalances());
+  };
+  window.resetCashFlowWhatIfScenarios=function(){
+    if(!cashFlowWhatIfScenarios.length)return;
+    if(!confirm('Clear all temporary what-if scenarios?'))return;
+    cashFlowWhatIfScenarios=[];renderCashFlowForecast(calculateForecastBalances());
+  };
+
+  function getSavedCashFlowScenarios(){
+    if(!Array.isArray(state.cashFlowSavedWhatIfScenarios))state.cashFlowSavedWhatIfScenarios=[];
+    return state.cashFlowSavedWhatIfScenarios;
+  }
+  window.saveCashFlowWhatIfScenarioSet=function(){
+    if(!cashFlowWhatIfScenarios.length){alert('Add at least one scenario change before saving.');return;}
+    const input=document.getElementById('fh-whatif-save-name');
+    const name=String(input?.value||'').trim();
+    if(!name){alert('Give this scenario a name first.');return;}
+    const saved=getSavedCashFlowScenarios();
+    saved.push({id:`saved-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,name,items:cashFlowWhatIfScenarios.map(item=>({...item})),savedAt:new Date().toISOString()});
+    saveData();
+    renderCashFlowForecast(calculateForecastBalances());
+  };
+  window.loadCashFlowWhatIfScenarioSet=function(id){
+    const saved=getSavedCashFlowScenarios().find(item=>item.id===id);if(!saved)return;
+    cashFlowWhatIfScenarios=(saved.items||[]).map(item=>({...item,id:`whatif-${Date.now()}-${Math.random().toString(36).slice(2,7)}`}));
+    renderCashFlowForecast(calculateForecastBalances());
+  };
+  window.deleteSavedCashFlowWhatIfScenario=function(id){
+    const saved=getSavedCashFlowScenarios().find(item=>item.id===id);if(!saved)return;
+    if(!confirm(`Delete saved scenario "${saved.name}"?`))return;
+    state.cashFlowSavedWhatIfScenarios=getSavedCashFlowScenarios().filter(item=>item.id!==id);
+    saveData();renderCashFlowForecast(calculateForecastBalances());
+  };
+  window.compareSavedCashFlowWhatIfScenarios=function(){
+      const ids=['fh-whatif-compare-a','fh-whatif-compare-b'].map(id=>document.getElementById(id)?.value||'');
+      const chosen=ids.map(id=>getSavedCashFlowScenarios().find(item=>item.id===id)).filter(Boolean);
+      const host=document.getElementById('fh-whatif-compare-result');
+      if(!host)return;
+      if(chosen.length!==2||chosen[0].id===chosen[1].id){host.textContent='Choose two different saved scenarios to compare.';return;}
+      const original=cashFlowWhatIfScenarios;
+      try{
+        const results=chosen.map(item=>{
+          cashFlowWhatIfScenarios=(item.items||[]).map(x=>({...x}));
+          return {name:item.name,...cashFlowScenarioImpact(calculateForecastBalances())};
+        });
+        host.innerHTML=results.map(result=>`<div class="rounded-lg border p-3" style="border-color:var(--fh-border)"><div class="text-xs font-semibold">${escapeHtml(result.name)}</div><div class="text-sm accounting-num font-bold mt-1">${formatFinancial(cashFlowMoney(result.endingCashCents))}</div><div class="text-[10px] fh-cashflow-muted">Lowest: ${formatFinancial(cashFlowMoney(result.lowest.scenarioBalanceCents))} · ${cashFlowDateLabel(result.lowest.date)}</div></div>`).join('');
+      }catch(error){
+        console.error('Could not compare saved cash-flow scenarios:',error);
+        host.textContent='FinHub could not complete this comparison. Your active what-if scenarios have been restored; please try again.';
+      }finally{
+        cashFlowWhatIfScenarios=original;
+      }
+    }; function renderCashFlowForecast(model){
+    const host=document.getElementById('fh-cashflow-view-forecast');if(!host)return;
+    const eventGroups=new Map();
+    model.events.forEach(e=>{const key=e.eventDate.slice(0,7);if(!eventGroups.has(key))eventGroups.set(key,[]);eventGroups.get(key).push(e);});
+    const daysByMonth=new Map();
+    model.daily.forEach(day=>{const key=day.date.slice(0,7);if(!daysByMonth.has(key))daysByMonth.set(key,[]);daysByMonth.get(key).push(day);});
+    const monthly=[...daysByMonth.entries()].map(([key,days])=>{
+      const groupEvents=eventGroups.get(key)||[];
+      const firstDay=days[0],lastDay=days[days.length-1];
+      const previousDate=new Date(Number(key.slice(0,4)),Number(key.slice(5,7))-1,0,12);
+      const previousISO=`${previousDate.getFullYear()}-${String(previousDate.getMonth()+1).padStart(2,'0')}-${String(previousDate.getDate()).padStart(2,'0')}`;
+      const priorDay=model.daily.find(day=>day.date===previousISO);
+      const opening=priorDay?priorDay.openingOrClosingCents:model.opening.balanceCents;
+      const closing=lastDay.openingOrClosingCents;
+      const income=groupEvents.filter(e=>e.cashImpactCents>0&&e.classification!=='transfer').reduce((sum,e)=>sum+e.cashImpactCents,0);
+      const outflows=groupEvents.filter(e=>e.cashImpactCents<0&&e.classification!=='transfer').reduce((sum,e)=>sum+Math.abs(e.cashImpactCents),0);
+      const net=groupEvents.reduce((sum,e)=>sum+e.cashImpactCents,0);
+      const lowest=days.reduce((min,day)=>day.openingOrClosingCents<min.openingOrClosingCents?day:min,days[0]);
+      const label=new Date(Number(key.slice(0,4)),Number(key.slice(5,7))-1,1,12).toLocaleDateString(undefined,{month:'long',year:'numeric'});
+      const stateLabel=closing<0?'Below zero':model.settings.lowBalanceThresholdCents>0&&closing<model.settings.lowBalanceThresholdCents?'Below threshold':'On track';
+      const stateClass=closing<0||stateLabel==='Below threshold'?'fh-cashflow-negative':'fh-cashflow-positive';
+      const eventList=groupEvents.length?groupEvents.map(cashFlowEventHtml).join(''):'<p class="text-xs fh-cashflow-muted">No scheduled cash-flow events this month.</p>';
+      return `<article class="fh-cashflow-month-card">
+        <div class="fh-cashflow-month-top"><div><div class="text-[10px] uppercase tracking-wide fh-cashflow-muted">Forecast month</div><h3 class="font-bold">${label}</h3></div><span class="text-[10px] font-bold ${stateClass}">${stateLabel}</span></div>
+        <div class="fh-cashflow-month-ending"><div><div class="text-[10px] fh-cashflow-muted">Projected month-end cash</div><strong class="accounting-num ${closing<0?'fh-cashflow-negative':''}">${formatFinancial(cashFlowMoney(closing))}</strong></div><div class="text-right"><div class="text-[10px] fh-cashflow-muted">Net activity</div><strong class="text-sm accounting-num ${net>=0?'fh-cashflow-positive':'fh-cashflow-negative'}">${net>=0?'+':'−'}${formatFinancial(cashFlowMoney(Math.abs(net)))}</strong></div></div>
+        <div class="fh-cashflow-month-metrics">
+          <div><span>Opening</span><strong class="accounting-num">${formatFinancial(cashFlowMoney(opening))}</strong></div>
+          <div><span>Income</span><strong class="accounting-num fh-cashflow-positive">+${formatFinancial(cashFlowMoney(income))}</strong></div>
+          <div><span>Outflows</span><strong class="accounting-num fh-cashflow-negative">−${formatFinancial(cashFlowMoney(outflows))}</strong></div>
+        </div>
+        <div class="fh-cashflow-month-low"><span>Lowest point this month</span><strong class="accounting-num ${lowest.openingOrClosingCents<0?'fh-cashflow-negative':''}">${formatFinancial(cashFlowMoney(lowest.openingOrClosingCents))}</strong><span class="fh-cashflow-muted">${cashFlowDateLabel(lowest.date)}</span></div>
+        <details class="fh-cashflow-month-events"><summary>View ${groupEvents.length} scheduled / recorded items</summary><div class="pt-2">${eventList}</div></details>
+      </article>`;
+    }).join('');
+    const warnings=model.warnings.slice(0,12);
+    host.innerHTML=`<div class="fh-cashflow-kpis"><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label">Opening cash</div><div class="fh-cashflow-kpi-value accounting-num">${formatFinancial(cashFlowMoney(model.opening.balanceCents))}</div></div><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label">Projected ending cash</div><div class="fh-cashflow-kpi-value accounting-num">${formatFinancial(cashFlowMoney(model.endingCashCents))}</div></div><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label">Lowest projected cash</div><div class="fh-cashflow-kpi-value accounting-num ${model.lowest.openingOrClosingCents<0?'fh-cashflow-negative':''}">${formatFinancial(cashFlowMoney(model.lowest.openingOrClosingCents))}</div><div class="text-[10px] fh-cashflow-muted">${cashFlowDateLabel(model.lowest.date)}</div></div><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label">Current earmarks</div><div class="fh-cashflow-kpi-value accounting-num">${formatFinancial(cashFlowMoney(model.earmarkedCents))}</div><div class="text-[10px] fh-cashflow-muted">Existing savings funds</div></div></div>
+<div class="fh-cashflow-whatif fh-cashflow-card">
+        <div class="flex flex-wrap items-start justify-between gap-2"><div><h3 class="font-bold">What-if scenario planner</h3><p class="text-xs fh-cashflow-muted mt-1">Test a possible change without changing your actual budget, accounts or Ledger.</p></div>${cashFlowWhatIfScenarios.length?'<button type="button" class="text-xs font-semibold fh-cashflow-muted underline" onclick="resetCashFlowWhatIfScenarios()">Clear scenarios</button>':''}</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 mt-3">
+          <label class="text-xs fh-cashflow-muted lg:col-span-1">Description<input id="fh-whatif-label" type="text" maxlength="60" placeholder="e.g. Car repair" class="mt-1 w-full rounded-lg border p-2 text-sm bg-transparent"></label>
+          <label class="text-xs fh-cashflow-muted">Type<select id="fh-whatif-type" class="mt-1 w-full rounded-lg border p-2 text-sm bg-transparent"><option value="expense">Expense</option><option value="income">Income</option></select></label>
+          <label class="text-xs fh-cashflow-muted">Amount ($)<input id="fh-whatif-amount" type="number" min="0.01" step="0.01" placeholder="500.00" class="mt-1 w-full rounded-lg border p-2 text-sm bg-transparent"></label>
+          <label class="text-xs fh-cashflow-muted">Date<input id="fh-whatif-date" type="date" min="${cashFlowTodayISO()}" value="${cashFlowTodayISO()}" class="mt-1 w-full rounded-lg border p-2 text-sm bg-transparent"></label>
+          <label class="text-xs fh-cashflow-muted">Frequency<select id="fh-whatif-frequency" class="mt-1 w-full rounded-lg border p-2 text-sm bg-transparent"><option value="once">One-time</option><option value="monthly">Monthly recurring</option></select></label>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mt-3"><button type="button" onclick="addCashFlowWhatIfScenario()" class="px-4 py-2 rounded-lg text-white text-xs font-bold theme-bg"><i class="fa-solid fa-plus mr-1"></i>Add to scenario</button><span class="text-[10px] fh-cashflow-muted">Temporary only · Clears when you refresh or leave this page.</span></div>
+        <div class="flex flex-wrap gap-2 mt-3 pt-3 border-t" style="border-color:var(--fh-border)">
+          <input id="fh-whatif-save-name" type="text" maxlength="60" placeholder="Name this scenario…" class="flex-1 min-w-[160px] rounded-lg border p-2 text-sm bg-transparent">
+          <button type="button" onclick="saveCashFlowWhatIfScenarioSet()" class="px-3 py-2 rounded-lg border text-xs font-semibold">Save scenario</button>
+        </div>
+        ${getSavedCashFlowScenarios().length?`<div class="mt-4"><div class="text-xs font-bold mb-2">Saved scenarios</div>${getSavedCashFlowScenarios().map(item=>`<div class="flex flex-wrap items-center justify-between gap-2 py-2 border-t" style="border-color:var(--fh-border)"><div class="min-w-0"><div class="text-sm font-semibold">${escapeHtml(item.name)}</div><div class="text-[10px] fh-cashflow-muted">${(item.items||[]).length} change(s) · Saved ${item.savedAt?new Date(item.savedAt).toLocaleDateString():''}</div></div><div class="flex gap-2"><button type="button" onclick="loadCashFlowWhatIfScenarioSet('${item.id}')" class="rounded-lg border px-3 py-1.5 text-xs font-semibold">Open</button><button type="button" onclick="deleteSavedCashFlowWhatIfScenario('${item.id}')" aria-label="Delete saved scenario" class="rounded-lg border px-2 py-1.5 text-xs">Delete</button></div></div>`).join('')}</div>
+        ${getSavedCashFlowScenarios().length>=2?`<div class="mt-3 pt-3 border-t" style="border-color:var(--fh-border)"><div class="text-xs font-bold mb-2">Compare saved scenarios</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2"><select id="fh-whatif-compare-a" class="rounded-lg border p-2 text-sm bg-transparent">${getSavedCashFlowScenarios().map(item=>`<option value="${item.id}">${escapeHtml(item.name)}</option>`).join('')}</select><select id="fh-whatif-compare-b" class="rounded-lg border p-2 text-sm bg-transparent">${getSavedCashFlowScenarios().map((item,index)=>`<option value="${item.id}" ${index===1?'selected':''}>${escapeHtml(item.name)}</option>`).join('')}</select></div><button type="button" onclick="compareSavedCashFlowWhatIfScenarios()" class="mt-2 rounded-lg border px-3 py-2 text-xs font-semibold">Compare</button><div id="fh-whatif-compare-result" class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2"></div></div>`:''}`:''}
+        ${cashFlowWhatIfScenarios.length?(()=>{
+          const result=cashFlowScenarioImpact(model),diff=result.endingCashCents-model.endingCashCents;
+          return `<div class="mt-4 pt-3 border-t" style="border-color:var(--fh-border)"><div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3"><div><div class="text-[10px] fh-cashflow-muted">Original ending cash</div><strong class="accounting-num">${formatFinancial(cashFlowMoney(model.endingCashCents))}</strong></div><div><div class="text-[10px] fh-cashflow-muted">Scenario ending cash</div><strong class="accounting-num ${result.endingCashCents<0?'fh-cashflow-negative':''}">${formatFinancial(cashFlowMoney(result.endingCashCents))}</strong></div><div><div class="text-[10px] fh-cashflow-muted">Change to ending cash</div><strong class="accounting-num ${diff>=0?'fh-cashflow-positive':'fh-cashflow-negative'}">${diff>=0?'+':'−'}${formatFinancial(cashFlowMoney(Math.abs(diff)))}</strong></div></div>
+          <div class="text-xs font-semibold mb-2">Scenario changes</div>${cashFlowWhatIfScenarios.map(item=>`<div class="flex items-center justify-between gap-2 py-2 border-t" style="border-color:var(--fh-border)"><div class="min-w-0"><div class="text-sm font-semibold truncate">${escapeHtml(item.label)}</div><div class="text-[10px] fh-cashflow-muted">${item.type==='income'?'Income':'Expense'} · ${cashFlowDateLabel(item.date)} · ${item.frequency==='monthly'?'Monthly':'One-time'}</div></div><div class="flex items-center gap-2"><strong class="text-sm accounting-num ${item.type==='income'?'fh-cashflow-positive':'fh-cashflow-negative'}">${item.type==='income'?'+':'−'}${formatFinancial(cashFlowMoney(item.amountCents))}</strong><button type="button" aria-label="Remove scenario" onclick="removeCashFlowWhatIfScenario('${item.id}')" class="rounded-lg border px-2 py-1 text-xs">×</button></div></div>`).join('')}
+          <p class="text-xs fh-cashflow-muted mt-3">Scenario lowest balance: <strong class="accounting-num">${formatFinancial(cashFlowMoney(result.lowest.scenarioBalanceCents))}</strong> on ${cashFlowDateLabel(result.lowest.date)}. Your original forecast remains unchanged.</p></div>`;
+        })():''}
+      </div>
+      <div class="fh-cashflow-card"><h3 class="font-bold">Forecast assumptions</h3><ul class="list-disc pl-5 mt-2 space-y-1 text-xs fh-cashflow-muted"><li>Starts from selected account balances, backing out future-dated Ledger entries that FinHub has already applied to stored balances.</li><li>Those recorded future transactions are then reintroduced on their transaction dates using FinHub's existing account-balance logic.</li><li>Calendar schedules are reduced by verified linked payments; partial balances remain scheduled.</li><li>Transfers between selected accounts net to zero across the selected group.</li><li>Current savings-fund earmarks reduce spendable cash but are not treated as bank withdrawals.</li><li>Future sinking-fund and debt-reserve contributions increase projected earmarks on their scheduled paydays; bill reserves are not double-counted.</li><li>Variable spending is shown as a separate virtual envelope; it does not reduce projected bank cash a second time.</li><li>Same-day activity is shown as a daily net; no intraday payment order is assumed.</li></ul></div>
+      ${renderVariableSpendingOutlook(model)}
+      ${warnings.length?`<div class="fh-cashflow-card"><h3 class="font-bold mb-2">Items to review</h3>${warnings.map(w=>`<div class="py-2 border-b last:border-0" style="border-color:var(--fh-border)"><div class="text-xs font-semibold">${cashFlowDateLabel(w.date)} · ${escapeHtml(w.label)}</div><div class="text-xs fh-cashflow-muted">${escapeHtml(w.message)}</div></div>`).join('')}</div>`:''}
+      <section class="fh-cashflow-timeline-section"><div class="flex flex-wrap items-end justify-between gap-2 mb-3"><div><h3 class="text-base font-bold">Month-by-month cash timeline</h3><p class="text-xs fh-cashflow-muted">Follow projected cash from opening balance through month-end.</p></div><span class="text-[10px] fh-cashflow-muted">Scroll to see the full forecast</span></div><div class="fh-cashflow-month-timeline">${monthly||'<div class="fh-cashflow-card"><p class="text-sm fh-cashflow-muted">No scheduled or future-dated cash-flow events were found.</p></div>'}</div></section>`;
+    // Make the Forecast's information sections independently collapsible.
+    Array.from(host.children).forEach((card,index)=>{
+      if(!card.classList || !card.classList.contains('fh-cashflow-card'))return;
+      if(card.closest('details.fh-cashflow-forecast-disclosure'))return;
+      const heading=card.querySelector('h3');
+      const title=(heading?.textContent||`Forecast details ${index+1}`).trim();
+      const details=document.createElement('details');
+      details.className='fh-cashflow-forecast-disclosure fh-cashflow-card';
+      details.open=true;
+      const summary=document.createElement('summary');
+      summary.className='fh-cashflow-forecast-summary';
+      summary.innerHTML=`<span>${escapeHtml(title)}</span><i class="fa-solid fa-chevron-down text-xs" aria-hidden="true"></i>`;
+      const body=document.createElement('div');
+      body.className='fh-cashflow-forecast-body';
+      body.innerHTML=card.innerHTML;
+      const originalHeading=body.querySelector('h3');if(originalHeading)originalHeading.remove();
+      details.append(summary,body);card.replaceWith(details);
+    });
+    const timeline=host.querySelector('.fh-cashflow-timeline-section');
+    if(timeline&&!timeline.closest('details.fh-cashflow-forecast-disclosure')){
+      const details=document.createElement('details');details.className='fh-cashflow-forecast-disclosure fh-cashflow-card';details.open=true;
+      const summary=document.createElement('summary');summary.className='fh-cashflow-forecast-summary';
+      summary.innerHTML='<span>Month-by-month cash timeline</span><i class="fa-solid fa-chevron-down text-xs" aria-hidden="true"></i>';
+      const body=document.createElement('div');body.className='fh-cashflow-forecast-body';body.append(...Array.from(timeline.childNodes).slice(1));
+      const intro=timeline.firstElementChild;if(intro)body.prepend(intro);
+      details.append(summary,body);timeline.replaceWith(details);
+    }
+  }
+  // Stage 3: future savings allocations are projected as virtual earmarks.
+  // They do not create bank outflows or Ledger transactions. Bill reserves are
+  // excluded because the related bill obligations already reduce projected cash.
+  function calculatePlannedSavingsEarmarks(fromDate,toDate){
+    const rows=[],warnings=[];
+    if(typeof getZbbItemCycleCents!=='function'||typeof getScheduledPaydaysForMonth!=='function')return {rows,warnings,totalCents:0};
+    const first=String(fromDate).slice(0,7),last=String(toDate).slice(0,7);
+    const [fy,fm]=first.split('-').map(Number),[ly,lm]=last.split('-').map(Number);
+    const cursor=new Date(fy,fm-1,1,12),end=new Date(ly,lm-1,1,12);
+    const originalPeriod=state.selectedZbbPeriod;
+    try{
+      while(cursor<=end){
+        const period=`${cursor.getFullYear()}-${String(cursor.getMonth()+1).padStart(2,'0')}`;
+        const zbb=state.zbbTemplates&&state.zbbTemplates[period];
+        if(zbb&&Array.isArray(zbb.savings)&&zbb.savings.length){
+          state.selectedZbbPeriod=period;
+          const paydays=getScheduledPaydaysForMonth(period)||[];
+          for(let cycle=1;cycle<=3;cycle++){
+            const payday=paydays[cycle-1];if(!payday)continue;
+            const date=`${payday.getFullYear()}-${String(payday.getMonth()+1).padStart(2,'0')}-${String(payday.getDate()).padStart(2,'0')}`;
+            if(date<fromDate||date>toDate)continue;
+            zbb.savings.forEach(item=>{
+              if(!item)return;
+              const fundingClass=typeof getSavingsFundingClass==='function'?getSavingsFundingClass(item):'sinking';
+              if(fundingClass==='bill_reserve')return;
+              let amountCents=0;
+              try{amountCents=Math.max(0,Number(getZbbItemCycleCents(item,cycle))||0);}catch(_){amountCents=0;}
+              if(!amountCents)return;
+              rows.push({id:`${period}:P${cycle}:${String(item.id||item.name||'saving')}`,period,cycle,date,name:String(item.name||'Savings contribution'),fundingClass,amountCents,linkedBucketId:String(item.linkedBucketId||''),linkedAccountId:String(item.linkedAccountId||'')});
+            });
+          }
+        }
+        cursor.setMonth(cursor.getMonth()+1);
+      }
+    }finally{state.selectedZbbPeriod=originalPeriod;}
+    rows.sort((a,b)=>a.date.localeCompare(b.date)||a.name.localeCompare(b.name));
+    return {rows,warnings,totalCents:rows.reduce((n,r)=>n+r.amountCents,0)};
+  }
+  const calculateCashFlowBalancesBeforeSavings=calculateForecastBalances;
+  calculateForecastBalances=function(){
+    const model=calculateCashFlowBalancesBeforeSavings();
+    const planned=calculatePlannedSavingsEarmarks(cashFlowTodayISO(),model.endISO);
+    let earmarked=model.earmarkedCents;
+    const byDate=new Map();planned.rows.forEach(row=>byDate.set(row.date,(byDate.get(row.date)||0)+row.amountCents));
+    model.dailyWithEarmarks=(model.daily||[]).map(day=>{
+      earmarked+=byDate.get(day.date)||0;
+      return {...day,projectedEarmarkedCents:earmarked,projectedSpendableCents:day.openingOrClosingCents-earmarked};
+    });
+    model.plannedSavings=planned;
+    model.projectedEarmarkedCents=earmarked;
+    model.projectedSpendableCents=model.dailyWithEarmarks.length?model.dailyWithEarmarks[model.dailyWithEarmarks.length-1].projectedSpendableCents:model.spendableCashCents;
+    model.lowestSpendable=model.dailyWithEarmarks.reduce((min,d)=>d.projectedSpendableCents<min.projectedSpendableCents?d:min,model.dailyWithEarmarks[0]||{date:cashFlowTodayISO(),projectedSpendableCents:model.spendableCashCents});
+    return model;
+  };
+  function renderPlannedSavingsOutlook(model){
+    const planned=model.plannedSavings||{rows:[],totalCents:0};
+    if(!planned.rows.length)return '<div class="fh-cashflow-card"><h3 class="font-bold">Planned savings contributions</h3><p class="text-xs fh-cashflow-muted mt-2">No future savings contributions are scheduled in the existing paycheque budgets for this forecast period.</p></div>';
+    const rows=planned.rows.map(row=>`<div class="fh-cashflow-event"><div class="text-xs font-semibold fh-cashflow-muted">${cashFlowDateLabel(row.date)}</div><div class="min-w-0"><div class="text-sm font-semibold truncate">${escapeHtml(row.name)}</div><div class="text-[10px] fh-cashflow-muted">${escapeHtml(row.period)} · Paycheque ${row.cycle} · ${row.fundingClass==='debt_reserve'?'Debt reserve':'Sinking fund'}</div></div><div class="text-sm font-bold accounting-num fh-cashflow-positive whitespace-nowrap">+${formatFinancial(cashFlowMoney(row.amountCents))}</div></div>`).join('');
+    return `<div class="fh-cashflow-card"><div class="flex flex-wrap justify-between gap-3"><div><h3 class="font-bold">Planned savings contributions</h3><p class="text-xs fh-cashflow-muted">Future allocations from your existing paycheque budgets.</p></div><div class="text-right"><strong class="text-lg accounting-num">${formatFinancial(cashFlowMoney(planned.totalCents))}</strong><div class="text-[10px] fh-cashflow-muted">Planned over forecast</div></div></div><div class="mt-2">${rows}</div><p class="text-[10px] fh-cashflow-muted mt-2">These contributions increase projected earmarked cash and reduce projected spendable cash. They are not bank withdrawals. Bill-reserve contributions are excluded because their bills are already included in cash outflows.</p></div>`;
+  }
+  const renderCashFlowOverviewBeforeSavings=renderCashFlowOverview;
+  renderCashFlowOverview=function(model){
+    renderCashFlowOverviewBeforeSavings(model);
+    const host=document.getElementById('fh-cashflow-view-overview');if(!host)return;
+    const marker=host.querySelector('.fh-cashflow-planned-savings-slot');
+    if(marker)marker.outerHTML=renderPlannedSavingsOutlook(model);
+    else host.insertAdjacentHTML('beforeend',renderPlannedSavingsOutlook(model));
+
+    // Keep the KPI strip visible; make each detailed Overview card independently
+    // collapsible. Stable IDs preserve each section's open/closed preference.
+    const cardIds = ['upcoming-cash-flow','cash-flow-health','variable-spending-outlook','items-needing-review','forecast-settings','planned-savings-outlook'];
+    const cards = Array.from(host.children).filter(node => node.classList && node.classList.contains('fh-cashflow-card'));
+    cards.forEach((card,index) => {
+      if(card.closest('details.fh-cashflow-overview-disclosure')) return;
+      const heading = card.querySelector('h3');
+      const title = (heading?.textContent || `Overview details ${index+1}`).trim();
+      const slug = title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,48) || `section-${index+1}`;
+      const details = document.createElement('details');
+      details.className = 'fh-cashflow-overview-disclosure fh-cashflow-card';
+      details.id = `fh-cashflow-overview-${slug}`;
+      details.open = true;
+      const summary = document.createElement('summary');
+      summary.className = 'flex items-center justify-between gap-3 cursor-pointer font-bold';
+      summary.innerHTML = `<span>${escapeHtml(title)}</span><i class="fa-solid fa-chevron-down text-xs transition-transform" aria-hidden="true"></i>`;
+      const body = document.createElement('div');
+      body.className = 'pt-3';
+      body.innerHTML = card.innerHTML;
+      const originalHeading = body.querySelector('h3');
+      if(originalHeading) originalHeading.remove();
+      details.append(summary,body);
+      card.replaceWith(details);
+      details.addEventListener('toggle', () => {
+        const prefs = (() => { try { return JSON.parse(localStorage.getItem('finhub.disclosurePreferences.v1') || '{}'); } catch (_) { return {}; } })();
+        prefs['tab-biweekly'] = prefs['tab-biweekly'] || {};
+        prefs['tab-biweekly'][details.id] = details.open;
+        try { localStorage.setItem('finhub.disclosurePreferences.v1', JSON.stringify(prefs)); } catch (_) {}
+        const chevron = summary.querySelector('i');
+        if(chevron) chevron.style.transform = details.open ? 'rotate(0deg)' : 'rotate(-90deg)';
+      });
+      const chevron = summary.querySelector('i');
+      if(chevron) chevron.style.transform = details.open ? 'rotate(0deg)' : 'rotate(-90deg)';
+    });
+  };
+  const renderCashFlowForecastBeforeSavings=renderCashFlowForecast;
+  renderCashFlowForecast=function(model){
+    renderCashFlowForecastBeforeSavings(model);
+    const host=document.getElementById('fh-cashflow-view-forecast');if(!host)return;
+    const kpis=host.querySelector('.fh-cashflow-kpis');
+    if(kpis){const card=document.createElement('div');card.className='fh-cashflow-kpi';card.innerHTML=`<div class="fh-cashflow-kpi-label">Projected spendable</div><div class="fh-cashflow-kpi-value accounting-num ${model.projectedSpendableCents<0?'fh-cashflow-negative':''}">${formatFinancial(cashFlowMoney(model.projectedSpendableCents))}</div><div class="text-[10px] fh-cashflow-muted">After planned savings earmarks</div>`;kpis.appendChild(card);}
+    const variable=host.querySelector('.fh-cashflow-card');
+    if(variable)variable.insertAdjacentHTML('beforebegin',renderPlannedSavingsOutlook(model));
+  };
+  window.openCashFlowPayday=function(period,cycle){
+    if(!/^\d{4}-\d{2}$/.test(String(period))||![1,2,3].includes(Number(cycle)))return;
+    state.selectedZbbPeriod=String(period);
+    state.selectedPayCycle=Number(cycle);
+    saveData();
+    setCashFlowView('paydays');
+  };
+  function setCashFlowView(view){
+    const allowed=['overview','paydays','forecast','budget'];if(!allowed.includes(view))view='overview';window.fhCashFlowView=view;
+    document.querySelectorAll('[data-cashflow-view]').forEach(button=>{const active=button.dataset.cashflowView===view;button.classList.toggle('is-active',active);button.setAttribute('aria-selected',String(active));});
+    const panel=document.getElementById('fh-cashflow-panel'),legacy=document.getElementById('fh-zbb-legacy-budget');
+    if(panel)panel.classList.toggle('hidden',view==='budget');if(legacy)legacy.classList.toggle('hidden',view!=='budget');
+    const paydayControls=['zbb-period-picker','zbb-cycle-selector-wrap','zbb-payday-display','zbb-timing-heatmap'];
+    paydayControls.forEach(id=>{const node=document.getElementById(id);if(node)node.classList.toggle('hidden',view!=='budget'&&view!=='paydays');});
+    const disclosure=document.getElementById('fh-biweekly-disclosure-toolbar');if(disclosure)disclosure.classList.toggle('hidden',view!=='budget');
+    const title=document.getElementById('fh-biweekly-page-title'),blurb=document.getElementById('fh-biweekly-page-blurb');
+    if(title)title.textContent=view==='budget'?'Paycheque Budget Planner':'Cash Flow Planner';
+    if(blurb)blurb.textContent=view==='budget'?'Plan income, bills, debt payments, spending and savings across your paycheques.':'See your cash position, upcoming obligations and projected balances.';
+    if(view!=='budget')renderCashFlowPlanner();
+  }
+  function renderCashFlowPlanner(){
+    if(!document.getElementById('fh-cashflow-panel'))return;
+    const view=window.fhCashFlowView||'overview';
+    if(view==='budget')return;
+    const model=calculateForecastBalances();
+    const views={overview:'fh-cashflow-view-overview',paydays:'fh-cashflow-view-paydays',forecast:'fh-cashflow-view-forecast'};
+    Object.entries(views).forEach(([key,id])=>{const node=document.getElementById(id);if(node)node.classList.toggle('hidden',key!==view);});
+    if(view==='overview')renderCashFlowOverview(model);if(view==='paydays')renderCashFlowPaydays();if(view==='forecast')renderCashFlowForecast(model);
+  }
+  window.getCashForecastSettings=getCashForecastSettings;
+  window.getForecastOpeningBalances=getForecastOpeningBalances;
+  window.buildForecastLedgerEvents=buildForecastLedgerEvents;
+  window.buildForecastCalendarEvents=buildForecastCalendarEvents;
+  window.calculateForecastBalances=calculateForecastBalances;
+  window.setCashFlowView=setCashFlowView;
+  window.cashFlowAccountSelectionChanged=cashFlowAccountSelectionChanged;
+  window.saveCashFlowSettings=saveCashFlowSettings;
+  window.renderCashFlowPlanner=renderCashFlowPlanner;
+  if(typeof switchTab==='function'){
+    const priorSwitchTab=switchTab;
+    switchTab=function(tabId,isBackNavigation){const result=priorSwitchTab.apply(this,arguments);if(tabId==='biweekly')setCashFlowView(window.fhCashFlowView||'overview');return result;};
+  }
+  if(typeof changeZbbPeriod==='function'){
+    const priorChangeZbbPeriod=changeZbbPeriod;
+    changeZbbPeriod=function(){const result=priorChangeZbbPeriod.apply(this,arguments);if(window.fhCashFlowView==='paydays')renderCashFlowPlanner();return result;};
+  }
+  if(typeof setPayCycle==='function'){
+    const priorSetPayCycle=setPayCycle;
+    setPayCycle=function(){const result=priorSetPayCycle.apply(this,arguments);if(window.fhCashFlowView==='paydays')renderCashFlowPlanner();return result;};
+  }
+
+  // Payday draft Step 1. Kept inside the main FinHub closure so it can
+  // safely use the real state, selected period, payday schedule and saveData.
+  function cashFlowPaydayDraftKey(period,cycle){return `${String(period)}:P${Number(cycle)}`;}
+  function buildCashFlowPaydayDraftLines(zbb,cycle,period){
+    const cents=value=>Math.round((Number(value)||0)*100);
+    const lines=[];
+    const add=(section,items)=> (items||[]).forEach(item=>{
+      if(!item || !item.id) return;
+      lines.push({key:`${section}:${String(item.id)}`,section,id:String(item.id),name:String(item.name||'Unnamed item'),
+        amountCents:Number(getZbbItemCycleCents(item,cycle))});
+    });
+    add('bill',zbb.bills);
+    add('variableBill',zbb.variableBills);
+    add('debt',(zbb.debts||[]).filter(item=>!isMomLoanPlannerDebtItem(item,zbb)));
+    add('savings',(zbb.savings||[]).filter(item=>getSavingsFundingClass(item)!=='bill_reserve'));
+    const pool=getVariablePoolAllocationState(zbb,cycle,period);
+    lines.push({key:'spendingPool:shared',section:'spendingPool',id:'shared',name:'Shared spending pool',amountCents:cents(pool.poolBudget)});
+    (zbb.variable||[]).forEach(item=>{
+      if(!item || !item.id) return;
+      lines.push({key:`spending:${String(item.id)}`,section:'spending',id:String(item.id),name:String(item.name||'Unnamed category'),
+        amountCents:cents(pool.allocations[item.id]||0)});
+    });
+    const extraDebt=cents(getExtraDebtContributionForPaycheque(cycle));
+    if(extraDebt>0) lines.push({key:'extraDebt:contribution',section:'extraDebt',id:'contribution',name:'Extra debt contribution',amountCents:extraDebt});
+    Object.entries(getExtraDebtAllocationsForPaycheque(cycle)||{}).forEach(([id,amount])=>{
+      if(Number(amount)>0) lines.push({key:`extraDebt:${id}`,section:'extraDebt',id:String(id),name:`Extra debt payment · ${state.accounts.find(a=>String(a.id)===String(id))?.name||'Debt account'}`,amountCents:cents(amount)});
+    });
+    return lines;
+  }
+  function cashFlowDraftLineSectionLabel(section){
+    return ({bill:'Fixed bills',variableBill:'Variable bills',debt:'Debt payments',extraDebt:'Extra debt payments',spendingPool:'Shared spending pool',spending:'Spending category breakdown',savings:'Savings contributions'})[section]||section;
+  }
+  function renderCashFlowPaydayDraftPanel(){
+    const host=document.getElementById('fh-cashflow-payday-draft');
+    if(!host)return;
+    const period=String(state.selectedZbbPeriod||blankPeriod);
+    const cycle=Math.max(1,Math.min(3,Number(state.selectedPayCycle)||1));
+    const drafts=state.cashFlowPaydayDrafts&&typeof state.cashFlowPaydayDrafts==='object'?state.cashFlowPaydayDrafts:{};
+    const draft=drafts[cashFlowPaydayDraftKey(period,cycle)];
+    if(!draft){
+      host.innerHTML=`<div class="fh-cashflow-card"><div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="font-bold">Payday allocation draft</h3><p class="text-xs fh-cashflow-muted">Create a snapshot of this paycheque's current budget. This will not change your saved budget.</p></div><button type="button" class="px-3 py-2 rounded-lg text-white text-xs font-bold theme-bg" onclick="prepareCashFlowPaydayDraft()">Prepare draft</button></div></div>`;
+      return;
+    }
+    const money=cents=>formatFinancial((Number(cents)||0)/100);
+    const amount=cents=>(Number(cents||0)/100).toFixed(2);
+    const isApproved=draft.status==='approved';
+    const groups={bill:[],variableBill:[],debt:[],extraDebt:[],spendingPool:[],spending:[],savings:[]};
+    (draft.lines||[]).forEach(line=>{(groups[line.section]||(groups[line.section]=[])).push(line);});
+    const lineEditor=(section,lines)=>{
+      if(!lines.length)return '';
+      return `<section class="mt-4" data-fh-draft-group="${section}"><div class="flex items-center justify-between gap-2 mb-2"><h4 class="font-semibold text-sm">${cashFlowDraftLineSectionLabel(section)}</h4><span class="text-xs fh-cashflow-muted" data-fh-draft-group-total>${money(lines.reduce((s,l)=>s+(Number(l.amountCents)||0),0))}</span></div><div class="space-y-2">${lines.map((line,index)=>`<label class="grid grid-cols-[minmax(0,1fr)_minmax(110px,145px)] gap-3 items-center border-b pb-2"><span class="text-sm min-w-0">${escapeHtml(line.name)}</span><span class="relative"><span class="absolute left-3 top-1/2 -translate-y-1/2 fh-cashflow-muted">$</span><input data-fh-draft-line="${escapeHtml(line.key)}" type="number" min="0" step="0.01" inputmode="decimal" value="${amount(line.amountCents)}" class="w-full border rounded-lg py-2 pl-7 pr-2 text-sm accounting-num text-right" ${isApproved?'disabled':''} aria-label="${escapeHtml(line.name)} amount"></span></label>`).join('')}</div></section>`;
+    };
+    const lineSections=['bill','variableBill','debt','extraDebt','spendingPool','spending','savings'].map(section=>lineEditor(section,groups[section]||[])).join('');
+    host.innerHTML=`<div class="fh-cashflow-card"><div class="flex flex-wrap items-start justify-between gap-3"><div><h3 class="font-bold">Payday allocation draft</h3><p class="text-xs fh-cashflow-muted">${escapeHtml(draft.period)} · Paycheque ${draft.cycle}${draft.paydayISO?' · '+escapeHtml(cashFlowDateLabel(draft.paydayISO)):''}</p></div><span class="text-[10px] font-bold rounded-full px-2 py-1 fh-cashflow-muted">${isApproved?'APPROVED':'DRAFT'}</span></div><div class="fh-cashflow-kpis mt-3"><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label">Income</div><div class="fh-cashflow-kpi-value accounting-num" data-fh-draft-income>${money(draft.incomeCents)}</div></div><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label">Allocations</div><div class="fh-cashflow-kpi-value accounting-num" data-fh-draft-allocations>${money(draft.allocationCents)}</div></div><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label">Remaining</div><div class="fh-cashflow-kpi-value accounting-num" data-fh-draft-remaining>${money(draft.remainingCents)}</div></div></div><div class="mt-4"><h4 class="font-semibold text-sm">Review and edit individual amounts</h4><p class="text-xs fh-cashflow-muted mt-1">These are draft-only amounts. Your saved budget and Ledger are not changed.</p>${lineSections}<div id="fh-payday-draft-edit-message" class="text-xs fh-cashflow-muted mt-2" aria-live="polite"></div><div class="flex flex-wrap gap-2 mt-3">${isApproved?'<span class="text-xs fh-cashflow-positive font-semibold">This payday draft has been applied to the selected budget period.</span>':`<button type="button" class="px-3 py-2 rounded-lg text-white text-xs font-bold theme-bg" onclick="saveCashFlowPaydayDraftEdits()">Save draft changes</button><button type="button" class="px-3 py-2 rounded-lg text-xs font-bold border" onclick="prepareCashFlowPaydayDraft()">Rebuild from current budget</button><button type="button" class="px-3 py-2 rounded-lg text-white text-xs font-bold" style="background:#15803d" onclick="approveCashFlowPaydayDraft()">Review &amp; approve</button>`}</div></div><p class="text-xs fh-cashflow-muted mt-3">${isApproved?'Approval updates only this paycheque’s budget allocations. It does not create Ledger transactions or move money.':'Income is read-only. Approval applies these line amounts to this paycheque in the existing budget; it does not create Ledger transactions or move money.'}</p></div>`;
+    const updatePreview=()=>{
+      const readGroup=section=>Array.from(host.querySelectorAll(`[data-fh-draft-group="${section}"] [data-fh-draft-line]`))
+        .reduce((sum,input)=>sum+(Number.isFinite(Number(input.value))&&Number(input.value)>=0?Math.round(Number(input.value)*100):0),0);
+      host.querySelectorAll('[data-fh-draft-group]').forEach(group=>{
+        const total=Array.from(group.querySelectorAll('[data-fh-draft-line]')).reduce((sum,input)=>
+          sum+(Number.isFinite(Number(input.value))&&Number(input.value)>=0?Math.round(Number(input.value)*100):0),0);
+        const target=group.querySelector('[data-fh-draft-group-total]');
+        if(target)target.textContent=money(total);
+      });
+      const bills=readGroup('bill')+readGroup('variableBill');
+      const debt=readGroup('debt')+readGroup('extraDebt');
+      const variable=readGroup('spendingPool');
+      const savings=readGroup('savings');
+      const allocations=bills+debt+variable+savings;
+      const income=Number(draft.incomeCents)||0;
+      const allocationEl=host.querySelector('[data-fh-draft-allocations]');
+      const remainingEl=host.querySelector('[data-fh-draft-remaining]');
+      if(allocationEl)allocationEl.textContent=money(allocations);
+      if(remainingEl)remainingEl.textContent=money(income-allocations);
+    };
+    host.querySelectorAll('[data-fh-draft-line]').forEach(input=>input.addEventListener('input',updatePreview));
+  }
+  window.saveCashFlowPaydayDraftEdits=function(){
+    try{
+      const period=String(state.selectedZbbPeriod||blankPeriod);
+      const cycle=Math.max(1,Math.min(3,Number(state.selectedPayCycle)||1));
+      const key=cashFlowPaydayDraftKey(period,cycle);
+      const draft=state.cashFlowPaydayDrafts&&state.cashFlowPaydayDrafts[key];
+      if(!draft)throw new Error('The selected payday draft could not be found.');
+      if(draft.status==='approved')throw new Error('This draft has already been approved and is read-only.');
+      const inputs=Array.from(document.querySelectorAll('#fh-cashflow-payday-draft [data-fh-draft-line]'));
+      const nextLines=(draft.lines||[]).map(line=>{
+        const input=inputs.find(el=>el.dataset.fhDraftLine===line.key);
+        if(!input)throw new Error(`The amount field for "${line.name}" is missing.`);
+        const value=Number(input.value);
+        if(!Number.isFinite(value)||value<0)throw new Error(`Enter zero or a positive amount for "${line.name}".`);
+        return {...line,amountCents:Math.round(value*100)};
+      });
+      const sum=section=>nextLines.filter(line=>line.section===section).reduce((s,line)=>s+(Number(line.amountCents)||0),0);
+      const bills=sum('bill')+sum('variableBill');
+      const debt=sum('debt')+sum('extraDebt');
+      const variable=sum('spendingPool');
+      const savings=sum('savings');
+      draft.lines=nextLines;
+      draft.billsCents=bills;
+      draft.debtCents=debt;
+      draft.variableCents=variable;
+      draft.savingsCents=savings;
+      draft.allocationCents=bills+debt+variable+savings;
+      draft.remainingCents=draft.incomeCents-draft.allocationCents;
+      draft.updatedAt=new Date().toISOString();
+      state.cashFlowPaydayDrafts[key]=draft;
+      saveData();
+      renderCashFlowPaydayDraftPanel();
+    }catch(error){
+      console.error('Could not save payday draft edits:',error);
+      const message=document.getElementById('fh-payday-draft-edit-message');
+      if(message)message.textContent=error.message||'Could not save changes. Please check the amounts and try again.';
+      else alert(error.message||'Could not save draft changes.');
+    }
+  };
+
+  window.approveCashFlowPaydayDraft=function(){
+    try{
+      const period=String(state.selectedZbbPeriod||blankPeriod);
+      const cycle=Math.max(1,Math.min(3,Number(state.selectedPayCycle)||1));
+      const key=cashFlowPaydayDraftKey(period,cycle);
+      const draft=state.cashFlowPaydayDrafts&&state.cashFlowPaydayDrafts[key];
+      if(!draft)throw new Error('The selected payday draft could not be found.');
+      if(draft.status==='approved')throw new Error('This draft has already been approved.');
+      const zbb=getActiveZbbTemplate();
+      const collections={bill:zbb.bills||[],variableBill:zbb.variableBills||[],debt:zbb.debts||[],savings:zbb.savings||[]};
+      const seen=new Set();
+      const resolved=[];
+      (draft.lines||[]).forEach(line=>{
+        if(!line || !line.key || seen.has(line.key))throw new Error('The draft contains a duplicate or invalid line.');
+        seen.add(line.key);
+        const amount=Number(line.amountCents);
+        if(!Number.isSafeInteger(amount)||amount<0)throw new Error(`Invalid amount for "${line.name}". Save the draft again and retry.`);
+        if(['bill','variableBill','debt','savings'].includes(line.section)){
+          const item=(collections[line.section]||[]).find(row=>String(row.id)===String(line.id));
+          if(!item)throw new Error(`"${line.name}" no longer exists in the selected budget. Rebuild the draft before approving.`);
+          if(line.section==='debt' && isMomLoanPlannerDebtItem(item,zbb))throw new Error('The Mom loan planner item is not part of this draft. Rebuild before approving.');
+          if(line.section==='savings' && getSavingsFundingClass(item)==='bill_reserve')throw new Error('Bill-reserve savings are excluded from approval. Rebuild before approving.');
+          resolved.push({line,item});
+        }else if(line.section==='spendingPool'){
+          if(line.id!=='shared')throw new Error('The shared spending pool line is invalid.');
+        }else if(line.section==='spending'){
+          const item=(zbb.variable||[]).find(row=>String(row.id)===String(line.id));
+          if(!item)throw new Error(`Spending category "${line.name}" no longer exists. Rebuild before approving.`);
+          resolved.push({line,item});
+        }else if(line.section==='extraDebt'){
+          if(line.id!=='contribution' && !(state.accounts||[]).some(a=>String(a.id)===String(line.id)&&a.type==='debt'&&!a.archived))
+            throw new Error(`Debt account for "${line.name}" is no longer available.`);
+        }else throw new Error(`Unsupported draft line "${line.name}".`);
+      });
+      const total=(draft.lines||[]).filter(line=>['bill','variableBill','debt','extraDebt','spendingPool','savings'].includes(line.section)).reduce((sum,line)=>sum+Number(line.amountCents||0),0);
+      const income=Number(draft.incomeCents)||0;
+      const remaining=income-total;
+      const warning=remaining<0?`\n\nThis draft is overallocated by ${formatFinancial(-remaining/100)}. Approving it will save the amounts as entered.`:'';
+      if(!confirm(`Approve the ${period} · Paycheque ${cycle} allocation?\n\nIncome: ${formatFinancial(income/100)}\nAllocations: ${formatFinancial(total/100)}\nRemaining: ${formatFinancial(remaining/100)}${warning}\n\nThis updates the selected paycheque budget only. No Ledger transactions or money transfers will be created.`))return;
+
+      // All checks are complete. Apply the approved per-paycheque overrides as one save.
+      if(typeof captureUndo==='function')captureUndo('Approve cash-flow payday allocation');
+      resolved.forEach(({line,item})=>{
+        if(!item.paychequeOverrides||typeof item.paychequeOverrides!=='object'||Array.isArray(item.paychequeOverrides))item.paychequeOverrides={};
+        item.paychequeOverrides[key]=Number(line.amountCents)/100;
+      });
+      const poolLine=(draft.lines||[]).find(line=>line.section==='spendingPool');
+      if(poolLine || (draft.lines||[]).some(line=>line.section==='spending')){
+        const poolRec=getZbbPoolRecord(period,cycle);
+        if(poolLine)poolRec.variablePoolBudget=Number(poolLine.amountCents)/100;
+        poolRec.variableAllocations=poolRec.variableAllocations&&typeof poolRec.variableAllocations==='object'?poolRec.variableAllocations:{};
+        (draft.lines||[]).filter(line=>line.section==='spending').forEach(line=>{poolRec.variableAllocations[String(line.id)]=Number(line.amountCents)/100;});
+      }
+      const extraLines=(draft.lines||[]).filter(line=>line.section==='extraDebt');
+      if(extraLines.length){
+        state.cashFlowApprovedExtraDebtOverrides=state.cashFlowApprovedExtraDebtOverrides&&typeof state.cashFlowApprovedExtraDebtOverrides==='object'?state.cashFlowApprovedExtraDebtOverrides:{};
+        state.cashFlowApprovedExtraDebtOverrides[period]=state.cashFlowApprovedExtraDebtOverrides[period]&&typeof state.cashFlowApprovedExtraDebtOverrides[period]==='object'?state.cashFlowApprovedExtraDebtOverrides[period]:{};
+        const allocations={};
+        extraLines.filter(line=>line.id!=='contribution'&&Number(line.amountCents)>0).forEach(line=>allocations[String(line.id)]=Number(line.amountCents)/100);
+        const contribution=extraLines.find(line=>line.id==='contribution');
+        state.cashFlowApprovedExtraDebtOverrides[period][String(cycle)]={allocations,contribution:contribution?Number(contribution.amountCents)/100:0};
+      }
+      draft.allocationCents=total;
+      draft.remainingCents=remaining;
+      draft.status='approved';
+      draft.approvedAt=new Date().toISOString();
+      draft.approvedSnapshot={lines:(draft.lines||[]).map(line=>({...line})),incomeCents:income,allocationCents:total,remainingCents:remaining};
+      state.cashFlowPaydayDrafts[key]=draft;
+      saveData();
+      renderCashFlowPaydayDraftPanel();
+      if(typeof renderZbbPlanner==='function')renderZbbPlanner();
+      renderCashFlowPlanner();
+      alert('Payday allocation approved and saved to the selected budget period. No Ledger transactions or transfers were created.');
+    }catch(error){
+      console.error('Could not approve payday draft:',error);
+      alert(error.message||'FinHub could not approve this draft. No budget changes were saved.');
+    }
+  };
+
+  window.prepareCashFlowPaydayDraft=function(){
+    try{
+      const period=String(state.selectedZbbPeriod||blankPeriod);
+      const cycle=Math.max(1,Math.min(3,Number(state.selectedPayCycle)||1));
+      const payday=(typeof getScheduledPaydaysForMonth==='function'?getScheduledPaydaysForMonth(period):[])[cycle-1];
+      if(!payday){alert('No scheduled payday exists for this paycheque. Check the payday schedule in Budget Setup.');return;}
+      const zbb=typeof getActiveZbbTemplate==='function'?getActiveZbbTemplate():{};
+      const totals=typeof calculateZbbCycleTotals==='function'?calculateZbbCycleTotals(zbb,cycle,period):null;
+      if(!totals)throw new Error('Existing paycheque totals could not be calculated.');
+      const cents=value=>Math.round((Number(value)||0)*100);
+      const paydayISO=`${payday.getFullYear()}-${String(payday.getMonth()+1).padStart(2,'0')}-${String(payday.getDate()).padStart(2,'0')}`;
+      const draft={
+        id:cashFlowPaydayDraftKey(period,cycle),period,cycle,paydayISO,status:'draft',
+        createdAt:new Date().toISOString(),
+        incomeCents:cents(totals.income),allocationCents:cents(totals.allocations),
+        remainingCents:cents(totals.remaining),billsCents:cents(totals.bills),
+        debtCents:cents(totals.debt),variableCents:cents(totals.variable),
+        savingsCents:cents(totals.savings),
+        lines:buildCashFlowPaydayDraftLines(zbb,cycle,period)
+      };
+      state.cashFlowPaydayDrafts=state.cashFlowPaydayDrafts&&typeof state.cashFlowPaydayDrafts==='object'?state.cashFlowPaydayDrafts:{};
+      state.cashFlowPaydayDrafts[draft.id]=draft;
+      saveData();
+      renderCashFlowPaydayDraftPanel();
+    }catch(error){
+      console.error('Could not prepare payday draft:',error);
+      alert('FinHub could not prepare this draft. Your existing budget has not been changed.');
+    }
+  };
+
+  const initializeCashFlowView=()=>setCashFlowView(window.fhCashFlowView||'overview');
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initializeCashFlowView,{once:true});else initializeCashFlowView();
+})();
+</script>
+
+
+<style id="fh-cashflow-budget-summary-accounting-type">
+/* Match the Bills, Debt, Spending and Savings summary figures to FinHub's standard accounting numerals. */
+#tab-biweekly .fh-planner-summary-redesigned .fh-planner-running-values strong,
+#tab-biweekly .fh-planner-summary-redesigned .accounting-num,
+#tab-biweekly .fh-planner-summary-redesigned .fh-planner-summary-amount,
+#tab-biweekly .fh-planner-summary-redesigned .fh-section-total{
+  font-family:inherit!important;
+  font-size:1rem!important;
+  line-height:1.2!important;
+  font-weight:750!important;
+  font-variant-numeric:tabular-nums lining-nums!important;
+  letter-spacing:0!important;
+  white-space:nowrap!important;
+}
+</style>
+
+
+<style id="fh-dashboard-financial-notes-layout-fix">
+#dashboard-financial-notes{
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  align-self:start;
+}
+#dashboard-financial-notes .fh-financial-note-delete{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:2rem!important;
+  height:2rem!important;
+  flex:0 0 2rem!important;
+  padding:0!important;
+  border:1px solid #e5e7eb!important;
+  border-radius:.625rem!important;
+  background:transparent!important;
+  color:#9ca3af!important;
+  box-shadow:none!important;
+  line-height:1!important;
+  transition:background .15s ease,color .15s ease,border-color .15s ease!important;
+}
+#dashboard-financial-notes .fh-financial-note-delete:hover{
+  background:#fef2f2!important;
+  color:#dc2626!important;
+  border-color:#fecaca!important;
+}
+.dark #dashboard-financial-notes .fh-financial-note-delete{border-color:#374151!important;color:#9ca3af!important}
+.dark #dashboard-financial-notes .fh-financial-note-delete:hover{background:rgba(127,29,29,.25)!important;color:#f87171!important;border-color:#7f1d1d!important}
+</style>
+
+
+<style id="fh-cashflow-month-timeline-style">
+#fh-cashflow-view-forecast .fh-cashflow-month-timeline{
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(260px,1fr);
+  grid-auto-columns:minmax(260px,calc((100% - 2rem)/3));
+  gap:.75rem;overflow-x:auto;padding:2px 2px 12px;scroll-snap-type:x proximity;
+}
+#fh-cashflow-view-forecast .fh-cashflow-month-card{
+  min-width:0;border:1px solid var(--fh-border);border-radius:1rem;
+  background:var(--fh-card-bg,rgba(255,255,255,.55));padding:1rem;scroll-snap-align:start;
+}
+#fh-cashflow-view-forecast .fh-cashflow-month-top,
+#fh-cashflow-view-forecast .fh-cashflow-month-ending{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem;
+}
+#fh-cashflow-view-forecast .fh-cashflow-month-top h3{font-size:1rem;margin-top:.15rem}
+#fh-cashflow-view-forecast .fh-cashflow-month-ending{padding:.8rem 0;border-bottom:1px solid var(--fh-border)}
+#fh-cashflow-view-forecast .fh-cashflow-month-ending strong{font-size:1.25rem}
+#fh-cashflow-view-forecast .fh-cashflow-month-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;padding:.75rem 0;border-bottom:1px solid var(--fh-border)}
+#fh-cashflow-view-forecast .fh-cashflow-month-metrics>div{min-width:0}
+#fh-cashflow-view-forecast .fh-cashflow-month-metrics span,
+#fh-cashflow-view-forecast .fh-cashflow-month-low span{display:block;font-size:10px;color:var(--fh-muted)}
+#fh-cashflow-view-forecast .fh-cashflow-month-metrics strong{display:block;font-size:12px;margin-top:.2rem;white-space:nowrap}
+#fh-cashflow-view-forecast .fh-cashflow-month-low{display:grid;grid-template-columns:1fr auto;gap:.15rem .5rem;padding:.7rem 0}
+#fh-cashflow-view-forecast .fh-cashflow-month-low span:last-child{grid-column:1/-1}
+#fh-cashflow-view-forecast .fh-cashflow-month-events{border-top:1px solid var(--fh-border);padding-top:.65rem}
+#fh-cashflow-view-forecast .fh-cashflow-month-events summary{cursor:pointer;font-size:11px;font-weight:650}
+@media(max-width:700px){
+ #fh-cashflow-view-forecast .fh-cashflow-month-timeline{grid-auto-columns:minmax(260px,84%)}
+}
+</style>
+
+
+<style id="fh-cashflow-forecast-collapse-and-event-layout">
+#fh-cashflow-view-forecast .fh-cashflow-event{
+  grid-template-columns:3.25rem minmax(0,1fr) auto!important;
+  gap:.5rem!important;
+  justify-items:start!important;
+}
+#fh-cashflow-view-forecast .fh-cashflow-event>div:nth-child(2){justify-self:start!important;text-align:left!important;width:100%;min-width:0}
+#fh-cashflow-view-forecast .fh-cashflow-event>div:last-child{justify-self:end!important}
+#fh-cashflow-view-forecast .fh-cashflow-forecast-disclosure{padding:0!important;overflow:hidden}
+#fh-cashflow-view-forecast .fh-cashflow-forecast-summary{
+  display:flex;align-items:center;justify-content:space-between;gap:.75rem;
+  cursor:pointer;list-style:none;font-weight:700;padding:1rem;
+}
+#fh-cashflow-view-forecast .fh-cashflow-forecast-summary::-webkit-details-marker{display:none}
+#fh-cashflow-view-forecast .fh-cashflow-forecast-summary i{transition:transform .15s ease}
+#fh-cashflow-view-forecast details[open]>.fh-cashflow-forecast-summary i{transform:rotate(180deg)}
+#fh-cashflow-view-forecast .fh-cashflow-forecast-body{padding:0 1rem 1rem}
+#fh-cashflow-view-forecast .fh-cashflow-forecast-body>.fh-cashflow-card{border:0;box-shadow:none;padding:0;margin:0}
+#fh-cashflow-view-forecast .fh-cashflow-forecast-body>.fh-cashflow-card+ .fh-cashflow-card{margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--fh-border)}
+@media(max-width:760px){
+ #fh-cashflow-view-forecast .fh-cashflow-event{grid-template-columns:2.8rem minmax(0,1fr) auto!important;gap:.4rem!important}
+}
+</style>
+
+
+<style id="fh-cashflow-whatif-style">
+#fh-cashflow-view-forecast .fh-cashflow-whatif input,
+#fh-cashflow-view-forecast .fh-cashflow-whatif select{min-width:0;border-color:var(--fh-border);color:inherit}
+#fh-cashflow-view-forecast .fh-cashflow-whatif input:focus,
+#fh-cashflow-view-forecast .fh-cashflow-whatif select:focus{outline:2px solid var(--fh-primary);outline-offset:1px}
+</style>
 
 </body>
 
