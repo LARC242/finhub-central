@@ -46365,7 +46365,15 @@ html.fh-ipad-mini-portrait #tab-dashboard [data-dashboard-block="spending"] #spe
       const missing=(settlement.missingIds||[]).length>0;
       const invalid=(settlement.transactions||[]).length!==(settlement.validTransactions||[]).length;
       const legacyUnlinked=!!bill.paid&&!(settlement.transactions||[]).length&&!missing&&!household;
-      const needsReview=missing||invalid||legacyUnlinked||!!bill.amountNeedsReview||bill.amountConfirmed===false;
+      // Forecast-only estimate for unconfirmed variable recurring bills: use the
+      // latest prior occurrence as a planning value, without confirming or saving it.
+      const priorEstimate = bill.amountMode==='variable' && bill.recurrenceGenerated && bill.amountNeedsReview &&
+        typeof getPreviousCalendarOccurrenceAmount==='function'
+          ? getPreviousCalendarOccurrenceAmount(bill) : null;
+      const usesPriorEstimate = Number.isFinite(Number(priorEstimate)) && Number(priorEstimate)>0 &&
+        !missing && !invalid && !legacyUnlinked;
+      if(usesPriorEstimate) amountCents=cashFlowCents(priorEstimate);
+      const needsReview=missing||invalid||legacyUnlinked||(!usesPriorEstimate&&(!!bill.amountNeedsReview||bill.amountConfirmed===false));
       if(legacyUnlinked){
         paidCents=0; // Never treat an unverified paid flag as proof of cash movement.
         if(bill.type==='income'){
@@ -46377,7 +46385,7 @@ html.fh-ipad-mini-portrait #tab-dashboard [data-dashboard-block="spending"] #spe
       if(remainingCents<=0)return;
       const income=bill.type==='income';
       const impact=income?remainingCents:-remainingCents;
-      events.push({id:`calendar:${bill.id}`,sourceType:'calendar',sourceId:String(bill.id),eventDate:date,amountCents:remainingCents,cashImpactCents:impact,classification:income?'income':bill.type==='debt'?'debt':'bill',status:needsReview?'needs-review':paidCents>0?'partially-settled':'scheduled',label:String(bill.vendor||bill.desc||(bill.type==='debt'?'Debt payment':'Scheduled item')),accountId,obligationId:String(bill.recurrenceRootId||bill.id),matchedTransactionIds:(settlement.validTransactions||[]).map(tx=>String(tx.id)),householdAdjusted:household,requiresReview:needsReview});
+      events.push({id:`calendar:${bill.id}`,sourceType:'calendar',sourceId:String(bill.id),eventDate:date,amountCents:remainingCents,cashImpactCents:impact,classification:income?'income':bill.type==='debt'?'debt':'bill',status:needsReview?'needs-review':usesPriorEstimate?'estimated':paidCents>0?'partially-settled':'scheduled',label:String(bill.vendor||bill.desc||(bill.type==='debt'?'Debt payment':'Scheduled item')),accountId,obligationId:String(bill.recurrenceRootId||bill.id),matchedTransactionIds:(settlement.validTransactions||[]).map(tx=>String(tx.id)),householdAdjusted:household,estimated:usesPriorEstimate,estimateSourceDate:usesPriorEstimate?String((state.calendarBills||[]).filter(item=>String(item.recurrenceRootId||item.id)===String(bill.recurrenceRootId||bill.id)&&String(item.date||'')<date&&Number.isFinite(Number(item.amount))&&!item.amountNeedsReview).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0]?.date||''):'' ,requiresReview:needsReview});
       if(needsReview)warnings.push({date,label:String(bill.vendor||bill.desc||'Scheduled item'),message:missing?'A linked payment reference is missing.':invalid?'A linked payment needs review.':legacyUnlinked?'Marked paid without a verified Ledger transaction.':'Scheduled amount needs review.'});
     });
     return {events,warnings};
@@ -46447,7 +46455,7 @@ html.fh-ipad-mini-portrait #tab-dashboard [data-dashboard-block="spending"] #spe
   }
   function cashFlowEventHtml(event){
     const sign=event.cashImpactCents>=0?'+':'−',cls=event.cashImpactCents>=0?'fh-cashflow-positive':'fh-cashflow-negative';
-    const status=event.status==='needs-review'?'<span class="fh-cashflow-warning text-[10px] font-bold">Needs review</span>':event.status==='actual'?'<span class="text-[10px] font-semibold fh-cashflow-muted">Actual</span>':event.status==='partially-settled'?'<span class="text-[10px] font-semibold fh-cashflow-muted">Part-paid</span>':event.status==='recorded'?'<span class="text-[10px] font-semibold fh-cashflow-muted">Recorded</span>':'<span class="text-[10px] font-semibold fh-cashflow-muted">Scheduled</span>';
+    const status=event.status==='needs-review'?'<span class="fh-cashflow-warning text-[10px] font-bold">Needs review</span>':event.status==='actual'?'<span class="text-[10px] font-semibold fh-cashflow-muted">Actual</span>':event.status==='partially-settled'?'<span class="text-[10px] font-semibold fh-cashflow-muted">Part-paid</span>':event.status==='recorded'?'<span class="text-[10px] font-semibold fh-cashflow-muted">Recorded</span>':event.status==='estimated'?'<span class="text-[10px] font-semibold fh-cashflow-warning">Estimated · previous bill</span>':'<span class="text-[10px] font-semibold fh-cashflow-muted">Scheduled</span>';
     return `<div class="fh-cashflow-event"><div class="text-xs font-semibold fh-cashflow-muted">${event.eventDate.slice(5,7)}/${event.eventDate.slice(8,10)}</div><div class="min-w-0"><div class="text-sm font-semibold truncate">${escapeHtml(event.label)}</div><div>${status}${event.householdAdjusted?' · <span class="text-[10px] fh-cashflow-muted">Your household share</span>':''}</div></div><div class="text-sm font-bold accounting-num ${cls} whitespace-nowrap">${sign}${formatFinancial(cashFlowMoney(Math.abs(event.cashImpactCents)))}</div></div>`;
   }
   function renderCashFlowSettings(){
