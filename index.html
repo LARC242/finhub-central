@@ -18937,33 +18937,66 @@ No payment links or balance changes were retained.`);
       syncCalendarBillPaymentState(bill);
       const settlement = getCalendarBillSettlement(bill);
       const amountCents = Math.max(0, transactionAmountToCents(Number(bill.amount) || 0));
-      const remainingCents = Math.max(0, amountCents - settlement.paidCents);
-      const legacyPaidWithoutLink = !!bill.paid && settlement.transactions.length===0 && bill.paymentStatus==='legacy-unlinked';
+      const householdManaged = bill.householdSettlementManaged === true;
+      // Household-managed calendar bills are paid through an allocated household
+      // e-transfer. Resolve those allocations here instead of treating the absence
+      // of a direct bill-to-ledger payment link as an unpaid bill.
+      const activeHouseholdSettlements = householdManaged
+        ? (Array.isArray(bill.householdSettlementAllocations) ? bill.householdSettlementAllocations : [])
+            .map(allocation => {
+              const record = (state.householdSettlements || []).find(item =>
+                String(item.id) === String(allocation.settlementId) &&
+                !item.reversedAt && !['void','reversed'].includes(String(item.status || '').toLowerCase()));
+              if (!record) return null;
+              const bankTransaction = (state.transactions || []).find(tx =>
+                String(tx.id) === String(record.bankTransactionId));
+              if (!bankTransaction) return null;
+              const jointBill = (state.jointBills || []).find(item =>
+                String(item.id) === String(allocation.jointBillId));
+              const amount = Math.max(0, Number(allocation.amountCents) || 0);
+              if (!amount) return null;
+              return {
+                date: bankTransaction.date || record.date || record.createdAt || record.ym || '',
+                amountCents: amount,
+                billName: jointBill?.name || bill.vendor || bill.desc || 'Household bill',
+                transactionId: bankTransaction.id
+              };
+            }).filter(Boolean)
+        : [];
+      const householdPaidCents = activeHouseholdSettlements.reduce((sum,item)=>sum+item.amountCents,0);
+      const paidCents = householdManaged ? householdPaidCents : settlement.paidCents;
+      const remainingCents = Math.max(0, amountCents - paidCents);
+      const legacyPaidWithoutLink = !householdManaged && !!bill.paid && settlement.transactions.length===0 && bill.paymentStatus==='legacy-unlinked';
       const invalidLinkedPayments = settlement.transactions.length !== settlement.validTransactions.length;
-      const needsReview = settlement.missingIds.length>0 || invalidLinkedPayments;
+      const needsReview = !householdManaged && (settlement.missingIds.length>0 || invalidLinkedPayments);
       const isIncome = bill.type === 'income';
       syncCalendarTerminology(bill.type);
-      const withinTolerance = isCalendarPaymentWithinTolerance(settlement.paidCents, amountCents);
-      const status = needsReview ? (isIncome ? 'Needs review · receipt link mismatch' : 'Needs review · payment link mismatch')
+      const withinTolerance = isCalendarPaymentWithinTolerance(paidCents, amountCents);
+      const status = householdManaged ? (paidCents<=0?'Not settled':withinTolerance?'Settled via household settlement':paidCents<amountCents?'Partially settled via household settlement':'Over-settled via household settlement')
+        : needsReview ? (isIncome ? 'Needs review · receipt link mismatch' : 'Needs review · payment link mismatch')
         : legacyPaidWithoutLink ? (isIncome ? 'Received · ledger link needs review' : 'Paid · ledger link needs review')
         : withinTolerance ? 'Matched · within $0.05 tolerance'
-        : settlement.paidCents > amountCents ? (isIncome ? 'Excess received' : 'Overpaid')
+        : paidCents > amountCents ? (isIncome ? 'Excess received' : 'Overpaid')
         : remainingCents === 0 ? (isIncome ? 'Received' : 'Paid')
-        : settlement.paidCents > 0 ? (isIncome ? 'Partially received' : 'Partially paid')
+        : paidCents > 0 ? (isIncome ? 'Partially received' : 'Partially paid')
         : (isIncome ? 'Not received' : 'Unpaid');
       document.getElementById('cal-payment-status').textContent = status;
       document.getElementById('cal-payment-summary').innerHTML = isIncome
-        ? `Expected: <strong>${formatFinancial(amountCents/100)}</strong> · Received: <strong>${formatFinancial(settlement.paidCents/100)}</strong> · Outstanding: <strong>${formatFinancial(withinTolerance ? 0 : (amountCents-settlement.paidCents)/100)}</strong>${withinTolerance ? ' · <span class="fh-theme-muted">Matched within $0.05 tolerance</span>' : ''}`
-        : `Scheduled: <strong>${formatFinancial(amountCents/100)}</strong> · Paid: <strong>${formatFinancial(settlement.paidCents/100)}</strong> · Remaining: <strong>${formatFinancial(withinTolerance ? 0 : (amountCents-settlement.paidCents)/100)}</strong>${withinTolerance ? ' · <span class="fh-theme-muted">Matched within $0.05 tolerance</span>' : ''}`;
+        ? `Expected: <strong>${formatFinancial(amountCents/100)}</strong> · Received: <strong>${formatFinancial(paidCents/100)}</strong> · Outstanding: <strong>${formatFinancial(withinTolerance ? 0 : (amountCents-paidCents)/100)}</strong>${withinTolerance ? ' · <span class="fh-theme-muted">Matched within $0.05 tolerance</span>' : ''}`
+        : `Scheduled: <strong>${formatFinancial(amountCents/100)}</strong> · Paid: <strong>${formatFinancial(paidCents/100)}</strong> · Remaining: <strong>${formatFinancial(withinTolerance ? 0 : (amountCents-paidCents)/100)}</strong>${withinTolerance ? ' · <span class="fh-theme-muted">Matched within $0.05 tolerance</span>' : ''}`;
       const history = document.getElementById('cal-payment-history');
-      history.innerHTML = (settlement.transactions.length ? settlement.transactions.map(tx => {
+      history.innerHTML = householdManaged
+        ? (activeHouseholdSettlements.length
+            ? activeHouseholdSettlements.map(item => `<div class="flex items-center justify-between gap-2 rounded-lg bg-gray-50 dark:bg-gray-950 px-2 py-1.5 text-[10px]"><div class="min-w-0"><div class="font-semibold">${escapeHtml(formatDateMDY(item.date))} · Household e-transfer</div><div class="text-gray-400 truncate">${escapeHtml(item.billName)} · allocated settlement</div></div><strong class="accounting-num">${formatFinancial(item.amountCents/100)}</strong></div>`).join('')
+            : `<p class="text-[10px] text-gray-400">No active household settlement allocation was found for this bill.</p>`)
+        : (settlement.transactions.length ? settlement.transactions.map(tx => {
         const netCents = Math.max(0, transactionAmountToCents(Math.abs(Number(tx.amount)||0)) - getTransactionReversedAmountCents(tx.id));
         const acc = state.accounts.find(a => String(a.id) === String(tx.accountId));
         const validPayment = settlement.validTransactions.includes(tx);
         return `<div class="flex items-center justify-between gap-2 rounded-lg bg-gray-50 dark:bg-gray-950 px-2 py-1.5 text-[10px]"><div class="min-w-0"><div class="font-semibold">${escapeHtml(formatDateMDY(tx.date))} · ${escapeHtml(acc?.name || 'Unknown account')}</div><div class="text-gray-400 truncate">${escapeHtml(tx.vendor || tx.desc || (isIncome ? 'Receipt' : 'Payment'))} · ${!validPayment ? 'needs review · not counted' : netCents < transactionAmountToCents(Math.abs(Number(tx.amount)||0)) ? 'net of reversals' : 'posted'}</div></div><div class="flex items-center gap-2"><strong class="accounting-num">${formatFinancial(netCents/100)}</strong><button type="button" class="text-indigo-500" onclick="closeCalendarModal();openTransactionModal('${escapeHtml(tx.id)}')" title="Open ledger transaction"><i class="fa-solid fa-arrow-up-right-from-square"></i></button></div></div>`;
-      }).join('') : `<p class="text-[10px] text-gray-400">${isIncome ? 'No receipts recorded yet.' : 'No payments recorded yet.'}</p>`) + settlement.missingIds.map(missingId=>`<div class="rounded-lg border border-amber-400/50 bg-amber-50 dark:bg-amber-950/30 px-2 py-2 text-[10px]"><div class="font-semibold text-amber-700 dark:text-amber-300">Missing ledger transaction: ${escapeHtml(missingId)}</div><p class="text-gray-500 mt-1">This reference is preserved. Confirm the transaction is genuinely missing before removing the broken link.</p><button type="button" class="mt-1 text-amber-700 dark:text-amber-300 font-semibold" onclick="resolveMissingCalendarBillPaymentLink('${escapeHtml(bill.id)}','${escapeHtml(missingId)}')">Review and resolve missing link</button></div>`).join('');
+      }).join('') : `<p class="text-[10px] text-gray-400">${isIncome ? 'No receipts recorded yet.' : 'No payments recorded yet.'}</p>`) + (householdManaged ? '' : settlement.missingIds.map(missingId=>`<div class="rounded-lg border border-amber-400/50 bg-amber-50 dark:bg-amber-950/30 px-2 py-2 text-[10px]"><div class="font-semibold text-amber-700 dark:text-amber-300">Missing ledger transaction: ${escapeHtml(missingId)}</div><p class="text-gray-500 mt-1">This reference is preserved. Confirm the transaction is genuinely missing before removing the broken link.</p><button type="button" class="mt-1 text-amber-700 dark:text-amber-300 font-semibold" onclick="resolveMissingCalendarBillPaymentLink('${escapeHtml(bill.id)}','${escapeHtml(missingId)}')">Review and resolve missing link</button></div>`).join(''));
       const entry = document.getElementById('cal-payment-entry');
-      const paymentEntryHidden = remainingCents <= 0 || needsReview;
+      const paymentEntryHidden = householdManaged || remainingCents <= 0 || needsReview;
       entry.classList.toggle('hidden', paymentEntryHidden);
       // Hidden payment-entry controls must not participate in the parent
       // calendar form's native constraint validation. Otherwise a stale
