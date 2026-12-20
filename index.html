@@ -24555,14 +24555,24 @@ No payment links or balance changes were retained.`);
       const amount = String(rawValue ?? '').trim() === '' ? 0 : Number(rawValue);
       if (!Number.isFinite(amount) || amount < 0) { alert('Enter a valid extra payment of zero or more.'); renderZbbPlanner(); return; }
       const normalized = Math.round(amount * 100) / 100;
-      if (!state.extraDebtAllocationsByPaycheque || typeof state.extraDebtAllocationsByPaycheque !== 'object') state.extraDebtAllocationsByPaycheque = {};
-      const key = String(cycle);
-      if (!state.extraDebtAllocationsByPaycheque[key] || typeof state.extraDebtAllocationsByPaycheque[key] !== 'object') state.extraDebtAllocationsByPaycheque[key] = {};
-      const current = Number(state.extraDebtAllocationsByPaycheque[key][String(debtId)]) || 0;
+      const periodKey = String(state.selectedZbbPeriod || '2026-11');
+      const approved = state.cashFlowApprovedExtraDebtOverrides?.[periodKey]?.[String(cycle)];
+      const currentAllocations = approved && approved.allocations && typeof approved.allocations === 'object'
+        ? approved.allocations
+        : ((state.extraDebtAllocationsByPaycheque && state.extraDebtAllocationsByPaycheque[String(cycle)]) || {});
+      const current = Number(currentAllocations[String(debtId)]) || 0;
       if (Math.abs(current - normalized) < 0.005) return;
       captureUndo(`Change ${cycle === 3 ? 'third-paycheque' : 'paycheque'} extra payment for ${state.accounts.find(a => String(a.id) === String(debtId))?.name || 'debt'}`);
-      if (normalized > 0) state.extraDebtAllocationsByPaycheque[key][String(debtId)] = normalized;
-      else delete state.extraDebtAllocationsByPaycheque[key][String(debtId)];
+      if (approved && approved.allocations && typeof approved.allocations === 'object') {
+        if (normalized > 0) approved.allocations[String(debtId)] = normalized;
+        else delete approved.allocations[String(debtId)];
+      } else {
+        if (!state.extraDebtAllocationsByPaycheque || typeof state.extraDebtAllocationsByPaycheque !== 'object') state.extraDebtAllocationsByPaycheque = {};
+        const key = String(cycle);
+        if (!state.extraDebtAllocationsByPaycheque[key] || typeof state.extraDebtAllocationsByPaycheque[key] !== 'object') state.extraDebtAllocationsByPaycheque[key] = {};
+        if (normalized > 0) state.extraDebtAllocationsByPaycheque[key][String(debtId)] = normalized;
+        else delete state.extraDebtAllocationsByPaycheque[key][String(debtId)];
+      }
       saveData(); renderZbbPlanner(); renderDebtPlanner();
     }
     function getMonthlyExtraDebtAllocations() {
@@ -24606,7 +24616,11 @@ No payment links or balance changes were retained.`);
       const current = getExtraDebtContributionForPaycheque(cycle);
       if (Math.abs(current - normalized) < 0.005) return;
       captureUndo(cycle === 3 ? 'Change third-paycheque extra debt contribution' : 'Change biweekly extra debt contribution');
-      if (cycle === 3) state.extraPayoffThirdPay = normalized;
+      const periodKey = String(state.selectedZbbPeriod || '2026-11');
+      const approved = state.cashFlowApprovedExtraDebtOverrides?.[periodKey]?.[String(cycle)];
+      if (approved && typeof approved === 'object') {
+        approved.contribution = normalized;
+      } else if (cycle === 3) state.extraPayoffThirdPay = normalized;
       else {
         state.extraPayoffPerPaycheque = normalized;
         state.extraPayoff = Math.round((normalized * 26 / 12) * 100) / 100;
