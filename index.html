@@ -5767,10 +5767,13 @@ html.dark #vendor-rule-modal form > p { color: var(--fh-design-muted, #b7c5d3) !
 
 
 <style id="fh-cashflow-overview-disclosure-style">
-.fh-cashflow-overview-disclosure > summary { list-style: none; }
-.fh-cashflow-overview-disclosure > summary::-webkit-details-marker { display: none; }
-.fh-cashflow-overview-disclosure[open] > summary { padding-bottom: .25rem; }
-.fh-cashflow-overview-disclosure:not([open]) > summary { margin-bottom: 0; }
+.fh-cashflow-overview-disclosure { display:block; width:100%; box-sizing:border-box; }
+.fh-cashflow-overview-disclosure > summary { list-style:none; display:flex; width:100%; min-height:2.5rem; box-sizing:border-box; align-items:center; padding:.35rem .45rem; margin:-.15rem 0 0; border-radius:.55rem; transition:background-color .15s ease; }
+.fh-cashflow-overview-disclosure > summary::-webkit-details-marker { display:none; }
+.fh-cashflow-overview-disclosure > summary:hover { background:var(--fh-raised,rgba(148,163,184,.12)); }
+.fh-cashflow-overview-disclosure[open] > summary { padding-bottom:.45rem; }
+.fh-cashflow-overview-disclosure:not([open]) > summary { margin-bottom:0; }
+.fh-cashflow-overview-disclosure > summary > span:first-child { flex:1; min-width:0; }
 </style>
 
 <style id="fh-upcoming-summary-aligned-values">
@@ -5885,6 +5888,92 @@ html.dark #vendor-rule-modal form > p { color: var(--fh-design-muted, #b7c5d3) !
   #fh-cashflow-panel .fh-cashflow-savings-name{font-size:.86rem}
   #fh-cashflow-panel .fh-cashflow-savings-meta{font-size:.65rem}
   #fh-cashflow-panel .fh-cashflow-savings-amount{font-size:.78rem}
+}
+</style>
+<style id="fh-forecast-section-controls-style">
+#fh-cashflow-panel .fh-cashflow-forecast-disclosure{cursor:default}
+#fh-cashflow-panel .fh-cashflow-forecast-disclosure>summary{cursor:pointer}
+#fh-cashflow-panel .fh-cashflow-section-tools{margin-left:auto}
+#fh-cashflow-panel .fh-cashflow-section-tools button{line-height:1.1;min-width:26px}
+#fh-cashflow-panel .fh-cashflow-forecast-disclosure.fh-cashflow-dragging{opacity:.45}
+#fh-cashflow-panel .fh-cashflow-forecast-controls button{background:var(--fh-card);color:var(--fh-ink);border-color:var(--fh-border)}
+</style>
+
+<style id="fh-section-header-only-hover">
+/* Highlight only the full-width header row, never the expanded content. */
+#fh-cashflow-panel details.fh-cashflow-forecast-disclosure,
+#fh-cashflow-panel details.fh-cashflow-overview-disclosure{
+  width:100%;
+  box-sizing:border-box;
+}
+#fh-cashflow-panel details.fh-cashflow-forecast-disclosure>summary,
+#fh-cashflow-panel details.fh-cashflow-overview-disclosure>summary{
+  display:flex;
+  align-items:center;
+  width:100%;
+  min-height:4.25rem;
+  box-sizing:border-box;
+  padding:1rem 1.25rem!important;
+  border-radius:inherit;
+  background:transparent;
+  transition:background-color .15s ease;
+}
+#fh-cashflow-panel details.fh-cashflow-forecast-disclosure>summary:hover,
+#fh-cashflow-panel details.fh-cashflow-forecast-disclosure>summary:focus-visible,
+#fh-cashflow-panel details.fh-cashflow-overview-disclosure>summary:hover,
+#fh-cashflow-panel details.fh-cashflow-overview-disclosure>summary:focus-visible{
+  background-color:rgba(14,165,233,.10)!important;
+}
+#fh-cashflow-panel details.fh-cashflow-forecast-disclosure>.fh-cashflow-forecast-body,
+#fh-cashflow-panel details.fh-cashflow-overview-disclosure>div{
+  box-sizing:border-box;
+  width:100%;
+}
+</style>
+
+<style id="fh-stage32-disclosure-header-sizing">
+/* Overview disclosure cards should be compact and match Forecast headers. */
+#fh-cashflow-panel details.fh-cashflow-overview-disclosure,
+#fh-cashflow-panel details.fh-cashflow-forecast-disclosure,
+#fh-cashflow-panel details#fh-cashflow-planned-savings{
+  padding:0!important;
+  overflow:hidden;
+}
+#fh-cashflow-panel details.fh-cashflow-overview-disclosure>summary,
+#fh-cashflow-panel details.fh-cashflow-forecast-disclosure>summary,
+#fh-cashflow-panel details#fh-cashflow-planned-savings>summary{
+  min-height:3.75rem!important;
+  height:3.75rem;
+  padding:.75rem 1.25rem!important;
+  box-sizing:border-box;
+  flex-wrap:nowrap!important;
+}
+#fh-cashflow-panel details.fh-cashflow-overview-disclosure>summary>span:first-child,
+#fh-cashflow-panel details#fh-cashflow-planned-savings>summary>span:first-child{
+  min-width:0;
+}
+#fh-cashflow-panel details.fh-cashflow-overview-disclosure>summary>div,
+#fh-cashflow-panel details#fh-cashflow-planned-savings>summary>div{
+  flex-shrink:0;
+}
+</style>
+
+
+<style id="fh-planned-savings-content-spacing">
+/* Match the inner content inset used by the other forecast cards.
+   Keep the header sizing and hover treatment unchanged. */
+#fh-cashflow-panel #fh-cashflow-planned-savings > .fh-cashflow-planned-savings-content {
+  box-sizing:border-box;
+  padding-left:1.25rem !important;
+  padding-right:1.25rem !important;
+  padding-bottom:1.25rem;
+}
+@media (max-width:767px) {
+  #fh-cashflow-panel #fh-cashflow-planned-savings > .fh-cashflow-planned-savings-content {
+    padding-left:1rem !important;
+    padding-right:1rem !important;
+    padding-bottom:1rem;
+  }
 }
 </style>
 </head>
@@ -10963,7 +11052,17 @@ Bonus" rows="4"></textarea></div>
     }
 
     function getAvailableToSpendAccounts() {
-      return (state.accounts || []).filter(a => a && a.type === 'asset' && !a.archived);
+      return (state.accounts || []).filter(a => {
+        if (!a || a.archived === true || a.isArchived === true || a.active === false) return false;
+        const rawType = String(a.type || a.accountType || a.kind || a.category || '').trim().toLowerCase();
+        const detail = String(a.individualType || a.subType || a.accountSubtype || '').trim().toLowerCase();
+        const combined = `${rawType} ${detail}`;
+        // Include cash/bank/savings account types used by legacy/imported records,
+        // while excluding liabilities and investment/debt tracking accounts.
+        if (/liabilit|credit.?card|credit|loan|mortgage|debt/.test(combined)) return false;
+        if (/asset|cash|chequing|checking|saving|bank|current account/.test(combined)) return true;
+        return rawType === '' && Number.isFinite(Number(a.balance));
+      });
     }
 
     function getAvailableToSpendSelectedIds() {
@@ -11217,12 +11316,37 @@ Bonus" rows="4"></textarea></div>
         host.innerHTML='<p class="text-xs text-gray-500 dark:text-gray-400 py-2">No reminders yet. Add a savings goal, upcoming expense or anything you want to remember.</p>';
         return;
       }
-      host.innerHTML=notes.map(note=>`<div class="flex items-start gap-3 rounded-xl border border-gray-200 dark:border-gray-700 p-3 ${note.done?'opacity-60':''}">
-        <input type="checkbox" aria-label="Mark reminder complete" ${note.done?'checked':''} onchange="toggleDashboardFinancialNote('${escapeHtml(note.id)}',this.checked)" class="mt-1 rounded">
-        <div class="min-w-0 flex-1"><p class="text-sm whitespace-pre-wrap break-words ${note.done?'line-through':''}">${escapeHtml(note.text)}</p><p class="text-[10px] text-gray-400 mt-1">${note.createdAt?new Date(note.createdAt).toLocaleDateString():' '}</p></div>
-        <button type="button" aria-label="Delete note" title="Delete note" onclick="deleteDashboardFinancialNote('${escapeHtml(note.id)}')" class="fh-financial-note-delete" ><i class="fa-solid fa-trash-can text-xs"></i></button>
-      </div>`).join('');
+      host.innerHTML=notes.map(note=>{
+        const editing=String(window.dashboardFinancialNoteEditingId||'')===String(note.id);
+        return `<div class="flex items-start gap-3 rounded-xl border border-gray-200 dark:border-gray-700 p-3 ${note.done?'opacity-60':''}">
+          <input type="checkbox" aria-label="Mark reminder complete" ${note.done?'checked':''} onchange="toggleDashboardFinancialNote('${escapeHtml(note.id)}',this.checked)" class="mt-1 rounded">
+          <div class="min-w-0 flex-1">${editing?`<textarea id="dashboard-financial-note-edit-${escapeHtml(note.id)}" rows="3" maxlength="500" class="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-transparent px-3 py-2 text-sm">${escapeHtml(note.text)}</textarea><div class="flex gap-2 mt-2"><button type="button" onclick="saveDashboardFinancialNoteEdit('${escapeHtml(note.id)}')" class="px-3 py-1.5 rounded-lg text-white text-xs font-bold theme-bg">Save</button><button type="button" onclick="cancelDashboardFinancialNoteEdit()" class="px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-semibold">Cancel</button></div>`:`<p class="text-sm whitespace-pre-wrap break-words ${note.done?'line-through':''}">${escapeHtml(note.text)}</p><p class="text-[10px] text-gray-400 mt-1">${note.createdAt?new Date(note.createdAt).toLocaleDateString():' '}</p>`}</div>
+          ${editing?'':`<button type="button" aria-label="Edit note" title="Edit note" onclick="editDashboardFinancialNote('${escapeHtml(note.id)}')" class="px-2 py-1 rounded-lg text-gray-500 hover:text-indigo-600"><i class="fa-solid fa-pen text-xs"></i></button><button type="button" aria-label="Delete note" title="Delete note" onclick="deleteDashboardFinancialNote('${escapeHtml(note.id)}')" class="fh-financial-note-delete"><i class="fa-solid fa-trash-can text-xs"></i></button>`}
+        </div>`;
+      }).join('');
     }
+    window.dashboardFinancialNoteEditingId=null;
+    window.editDashboardFinancialNote=function(id){
+      const note=(state.dashboardFinancialNotes||[]).find(item=>String(item.id)===String(id));
+      if(!note)return;
+      window.dashboardFinancialNoteEditingId=String(id);
+      renderDashboardFinancialNotes();
+      const editor=document.getElementById(`dashboard-financial-note-edit-${id}`);
+      if(editor){editor.focus();editor.setSelectionRange(editor.value.length,editor.value.length);}
+    };
+    window.cancelDashboardFinancialNoteEdit=function(){window.dashboardFinancialNoteEditingId=null;renderDashboardFinancialNotes();};
+    window.saveDashboardFinancialNoteEdit=function(id){
+      const note=(state.dashboardFinancialNotes||[]).find(item=>String(item.id)===String(id));
+      const editor=document.getElementById(`dashboard-financial-note-edit-${id}`);
+      const value=String(editor?.value||'').trim();
+      if(!note||!value){alert('A note cannot be blank.');return;}
+      captureUndo('Edit dashboard financial reminder');
+      note.text=value;
+      note.updatedAt=new Date().toISOString();
+      saveData();
+      window.dashboardFinancialNoteEditingId=null;
+      renderDashboardFinancialNotes();
+    };
     window.addDashboardFinancialNote=function(){
       const input=document.getElementById('dashboard-financial-note-input');
       const value=String(input?.value||'').trim();
@@ -46264,6 +46388,19 @@ html.fh-ipad-mini-portrait #tab-dashboard [data-dashboard-block="spending"] #spe
   .fh-cashflow-kpi-value{font-size:clamp(.92rem,1.55vw,1.35rem);font-weight:800;line-height:1.3;white-space:nowrap;letter-spacing:-.5px;font-family:'Courier New',Courier,monospace;font-variant-numeric:tabular-nums lining-nums;overflow:visible}
   .fh-cashflow-event{display:grid;grid-template-columns:6.4rem minmax(0,1fr) auto;gap:.7rem;align-items:center;padding:.7rem 0;border-bottom:1px solid var(--fh-border,rgba(148,163,184,.18))}
   .fh-cashflow-event:last-child{border-bottom:0}
+
+  /* Stage 34: add breathing room to the information rows inside Overview cards.
+     Keep section headers and expanded panel sizing unchanged. */
+  #fh-cashflow-panel .fh-cashflow-event{
+    padding-left:1.25rem;
+    padding-right:1.25rem;
+  }
+  @media(max-width:760px){
+    #fh-cashflow-panel .fh-cashflow-event{
+      padding-left:.9rem;
+      padding-right:.9rem;
+    }
+  }
   .fh-cashflow-positive{color:#15945b}.fh-cashflow-negative{color:#dc526b}.fh-cashflow-warning{color:#d18a28}
   .fh-cashflow-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
   .fh-cashflow-account-option{display:flex;gap:.6rem;align-items:center;padding:.65rem;border:1px solid var(--fh-border,rgba(148,163,184,.22));border-radius:.7rem;font-size:.78rem}
@@ -46621,7 +46758,7 @@ html.fh-ipad-mini-portrait #tab-dashboard [data-dashboard-block="spending"] #spe
       }finally{
         cashFlowWhatIfScenarios=original;
       }
-    }; function renderCashFlowForecast(model){
+    }; let cashFlowForecastTimelineMode='monthly'; window.setCashFlowForecastTimelineMode=function(mode){cashFlowForecastTimelineMode=mode==='paycheque'?'paycheque':'monthly';renderCashFlowForecast(calculateForecastBalances());}; function renderCashFlowForecast(model){
     const host=document.getElementById('fh-cashflow-view-forecast');if(!host)return;
     const eventGroups=new Map();
     model.events.forEach(e=>{const key=e.eventDate.slice(0,7);if(!eventGroups.has(key))eventGroups.set(key,[]);eventGroups.get(key).push(e);});
@@ -46655,8 +46792,25 @@ html.fh-ipad-mini-portrait #tab-dashboard [data-dashboard-block="spending"] #spe
         <details class="fh-cashflow-month-events"><summary>View ${groupEvents.length} scheduled / recorded items</summary><div class="pt-2">${eventList}</div></details>
       </article>`;
     }).join('');
+    const paydayDates=[];
+    if(typeof getScheduledPaydaysForMonth==='function'){
+      const first=model.daily[0]?.date||'',last=model.daily[model.daily.length-1]?.date||'';
+      if(first&&last){let cursor=new Date(Number(first.slice(0,4)),Number(first.slice(5,7))-1,1,12);const end=new Date(Number(last.slice(0,4)),Number(last.slice(5,7))-1,1,12);while(cursor<=end){const period=`${cursor.getFullYear()}-${String(cursor.getMonth()+1).padStart(2,'0')}`;getScheduledPaydaysForMonth(period).forEach(date=>{const iso=`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;if(iso>=first&&iso<=last)paydayDates.push(iso);});cursor.setMonth(cursor.getMonth()+1);}}
+    }
+    const paydayTimeline=paydayDates.map((date,index)=>{const day=model.daily.find(item=>item.date===date);if(!day)return '';const dayEvents=model.events.filter(item=>item.eventDate===date);const income=dayEvents.filter(item=>item.cashImpactCents>0&&item.classification!=='transfer').reduce((sum,item)=>sum+item.cashImpactCents,0);const outflows=dayEvents.filter(item=>item.cashImpactCents<0&&item.classification!=='transfer').reduce((sum,item)=>sum+Math.abs(item.cashImpactCents),0);const balance=day.openingOrClosingCents;const status=balance<0?'Below zero':model.settings.lowBalanceThresholdCents>0&&balance<model.settings.lowBalanceThresholdCents?'Below threshold':'On track';return `<article class="fh-cashflow-month-card"><div class="fh-cashflow-month-top"><div><div class="text-[10px] uppercase tracking-wide fh-cashflow-muted">Paycheque ${index+1}</div><h3 class="font-bold">${cashFlowDateLabel(date)}</h3></div><span class="text-[10px] font-bold ${balance<0?'fh-cashflow-negative':'fh-cashflow-positive'}">${status}</span></div><div class="fh-cashflow-month-ending"><div><div class="text-[10px] fh-cashflow-muted">Projected cash after payday activity</div><strong class="accounting-num ${balance<0?'fh-cashflow-negative':''}">${formatFinancial(cashFlowMoney(balance))}</strong></div></div><div class="fh-cashflow-month-metrics"><div><span>Income</span><strong class="accounting-num fh-cashflow-positive">+${formatFinancial(cashFlowMoney(income))}</strong></div><div><span>Outflows</span><strong class="accounting-num fh-cashflow-negative">−${formatFinancial(cashFlowMoney(outflows))}</strong></div><div><span>Net activity</span><strong class="accounting-num">${formatFinancial(cashFlowMoney(income-outflows))}</strong></div></div><details class="fh-cashflow-month-events"><summary>View ${dayEvents.length} items on this date</summary><div class="pt-2">${dayEvents.length?dayEvents.map(cashFlowEventHtml).join(''):'<p class="text-xs fh-cashflow-muted">No scheduled cash-flow items on this date.</p>'}</div></details></article>`;}).join('');
     const warnings=model.warnings.slice(0,12);
-    host.innerHTML=`<div class="fh-cashflow-kpis"><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label">Opening cash</div><div class="fh-cashflow-kpi-value">${formatFinancial(cashFlowMoney(model.opening.balanceCents))}</div></div><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label">Projected ending cash</div><div class="fh-cashflow-kpi-value">${formatFinancial(cashFlowMoney(model.endingCashCents))}</div></div><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label">Lowest projected cash</div><div class="fh-cashflow-kpi-value accounting-num ${model.lowest.openingOrClosingCents<0?'fh-cashflow-negative':''}">${formatFinancial(cashFlowMoney(model.lowest.openingOrClosingCents))}</div><div class="text-[10px] fh-cashflow-muted">${cashFlowDateLabel(model.lowest.date)}</div></div><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label">Current earmarks</div><div class="fh-cashflow-kpi-value">${formatFinancial(cashFlowMoney(model.earmarkedCents))}</div><div class="text-[10px] fh-cashflow-muted">Existing savings funds</div></div></div>
+    const projectedDate=model.daily[model.daily.length-1]?.date||'';
+    const projectedAmount=model.endingCashCents;
+    window.updateCashFlowProjectedDate=function(value){
+      const day=model.daily.find(item=>item.date===value);
+      const amountEl=document.getElementById('fh-cashflow-projected-date-amount');
+      const labelEl=document.getElementById('fh-cashflow-projected-date-label');
+      if(!day||!amountEl||!labelEl)return;
+      amountEl.textContent=formatFinancial(cashFlowMoney(day.openingOrClosingCents));
+      amountEl.classList.toggle('fh-cashflow-negative',day.openingOrClosingCents<0);
+      labelEl.textContent=`Projected cash on ${cashFlowDateLabel(value)}`;
+    };
+    host.innerHTML=`<div class="fh-cashflow-kpis"><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label">Opening cash</div><div class="fh-cashflow-kpi-value">${formatFinancial(cashFlowMoney(model.opening.balanceCents))}</div></div><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label" id="fh-cashflow-projected-date-label">Projected cash on ${cashFlowDateLabel(projectedDate)}</div><div class="fh-cashflow-kpi-value" id="fh-cashflow-projected-date-amount">${formatFinancial(cashFlowMoney(projectedAmount))}</div><label class="block text-[10px] fh-cashflow-muted mt-2">Choose date<input id="fh-cashflow-projected-date" type="date" min="${model.daily[0]?.date||projectedDate}" max="${projectedDate}" value="${projectedDate}" onchange="updateCashFlowProjectedDate(this.value)" class="block w-full mt-1 rounded-lg border px-2 py-1 text-xs bg-transparent"></label></div><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label">Lowest projected cash</div><div class="fh-cashflow-kpi-value accounting-num ${model.lowest.openingOrClosingCents<0?'fh-cashflow-negative':''}">${formatFinancial(cashFlowMoney(model.lowest.openingOrClosingCents))}</div><div class="text-[10px] fh-cashflow-muted">${cashFlowDateLabel(model.lowest.date)}</div></div><div class="fh-cashflow-kpi"><div class="fh-cashflow-kpi-label">Current earmarks</div><div class="fh-cashflow-kpi-value">${formatFinancial(cashFlowMoney(model.earmarkedCents))}</div><div class="text-[10px] fh-cashflow-muted">Existing savings funds</div></div></div>
 <div class="fh-cashflow-whatif fh-cashflow-card">
         <div class="flex flex-wrap items-start justify-between gap-2"><div><h3 class="font-bold">What-if scenario planner</h3><p class="text-xs fh-cashflow-muted mt-1">Test a possible change without changing your actual budget, accounts or Ledger.</p></div>${cashFlowWhatIfScenarios.length?'<button type="button" class="text-xs font-semibold fh-cashflow-muted underline" onclick="resetCashFlowWhatIfScenarios()">Clear scenarios</button>':''}</div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 mt-3">
@@ -46683,7 +46837,7 @@ html.fh-ipad-mini-portrait #tab-dashboard [data-dashboard-block="spending"] #spe
       <div class="fh-cashflow-card"><h3 class="font-bold">Forecast assumptions</h3><ul class="list-disc pl-5 mt-2 space-y-1 text-xs fh-cashflow-muted"><li>Starts from selected account balances, backing out future-dated Ledger entries that FinHub has already applied to stored balances.</li><li>Those recorded future transactions are then reintroduced on their transaction dates using FinHub's existing account-balance logic.</li><li>Calendar schedules are reduced by verified linked payments; partial balances remain scheduled.</li><li>Transfers between selected accounts net to zero across the selected group.</li><li>Current savings-fund earmarks reduce spendable cash but are not treated as bank withdrawals.</li><li>Future sinking-fund and debt-reserve contributions increase projected earmarks on their scheduled paydays; bill reserves are not double-counted.</li><li>Variable spending is shown as a separate virtual envelope; it does not reduce projected bank cash a second time.</li><li>Same-day activity is shown as a daily net; no intraday payment order is assumed.</li></ul></div>
       ${renderVariableSpendingOutlook(model)}
       ${warnings.length?`<div class="fh-cashflow-card"><h3 class="font-bold mb-2">Items to review</h3>${warnings.map(w=>`<div class="py-2 border-b last:border-0" style="border-color:var(--fh-border)"><div class="text-xs font-semibold">${cashFlowDateLabel(w.date)} · ${escapeHtml(w.label)}</div><div class="text-xs fh-cashflow-muted">${escapeHtml(w.message)}</div></div>`).join('')}</div>`:''}
-      <section class="fh-cashflow-timeline-section"><div class="flex flex-wrap items-end justify-between gap-2 mb-3"><div><h3 class="text-base font-bold">Month-by-month cash timeline</h3><p class="text-xs fh-cashflow-muted">Follow projected cash from opening balance through month-end.</p></div><span class="text-[10px] fh-cashflow-muted">Scroll to see the full forecast</span></div><div class="fh-cashflow-month-timeline">${monthly||'<div class="fh-cashflow-card"><p class="text-sm fh-cashflow-muted">No scheduled or future-dated cash-flow events were found.</p></div>'}</div></section>`;
+      <section class="fh-cashflow-timeline-section"><div class="flex flex-wrap items-end justify-between gap-2 mb-3"><div><h3 class="text-base font-bold">Cash-flow timeline</h3><p class="text-xs fh-cashflow-muted">See projected cash at month-end or after each scheduled payday.</p></div><div class="flex items-center gap-1 rounded-lg border p-1"><button type="button" onclick="setCashFlowForecastTimelineMode('monthly')" class="px-3 py-2 rounded-md text-xs font-semibold ${cashFlowForecastTimelineMode==='monthly'?'theme-bg text-white':''}">Monthly</button><button type="button" onclick="setCashFlowForecastTimelineMode('paycheque')" class="px-3 py-2 rounded-md text-xs font-semibold ${cashFlowForecastTimelineMode==='paycheque'?'theme-bg text-white':''}">Paycheque</button></div></div><div class="fh-cashflow-month-timeline">${(cashFlowForecastTimelineMode==='paycheque'?paydayTimeline:monthly)||'<div class="fh-cashflow-card"><p class="text-sm fh-cashflow-muted">No forecast dates were found for this view.</p></div>'}</div></section>`;
     // Make the Forecast's information sections independently collapsible.
     Array.from(host.children).forEach((card,index)=>{
       if(!card.classList || !card.classList.contains('fh-cashflow-card'))return;
@@ -46711,6 +46865,47 @@ html.fh-ipad-mini-portrait #tab-dashboard [data-dashboard-block="spending"] #spe
       const intro=timeline.firstElementChild;if(intro){const duplicateHeading=intro.querySelector('h3');if(duplicateHeading)duplicateHeading.remove();body.prepend(intro);}
       details.append(summary,body);timeline.replaceWith(details);
     }
+    const sectionSelector='details.fh-cashflow-forecast-disclosure';
+    const sections=Array.from(host.querySelectorAll(sectionSelector));
+    const orderKey='cashFlowForecastSectionOrder';
+    const savedOrder=Array.isArray(state[orderKey])?state[orderKey]:[];
+    const getKey=el=>(el.querySelector('summary span')?.textContent||'').trim();
+    const byTitle=new Map(sections.map(el=>[getKey(el),el]));
+    if(savedOrder.length){
+      const ordered=savedOrder.map(title=>byTitle.get(title)).filter(Boolean);
+      sections.forEach(el=>{if(!ordered.includes(el))ordered.push(el);});
+      ordered.forEach(el=>host.appendChild(el));
+    }
+    // Use explicit up/down controls instead of HTML drag-and-drop. Native
+    // dragging on <details>/<summary> is inconsistent across browsers.
+    sections.forEach((el,index)=>{
+      el.dataset.forecastSectionTitle=getKey(el);
+      const summary=el.querySelector(':scope > summary');
+      if(!summary)return;
+      const tools=document.createElement('span');
+      tools.className='fh-cashflow-section-tools inline-flex items-center gap-1';
+      tools.innerHTML=`<button type="button" class="rounded border px-2 py-1 text-xs" data-fh-section-up aria-label="Move ${escapeHtml(getKey(el))} up" title="Move up">↑</button><button type="button" class="rounded border px-2 py-1 text-xs" data-fh-section-down aria-label="Move ${escapeHtml(getKey(el))} down" title="Move down">↓</button>`;
+      summary.appendChild(tools);
+      tools.querySelector('[data-fh-section-up]').addEventListener('click',event=>{event.preventDefault();event.stopPropagation();const prev=el.previousElementSibling;if(prev&&prev.matches(sectionSelector))host.insertBefore(el,prev);saveForecastSectionOrder();});
+      tools.querySelector('[data-fh-section-down]').addEventListener('click',event=>{event.preventDefault();event.stopPropagation();const next=el.nextElementSibling;if(next&&next.matches(sectionSelector))host.insertBefore(next,el);saveForecastSectionOrder();});
+    });
+    function saveForecastSectionOrder(){state[orderKey]=Array.from(host.querySelectorAll(sectionSelector)).map(getKey);saveData();}
+    const controls=document.createElement('div');
+    controls.className='fh-cashflow-forecast-controls flex flex-wrap items-center justify-between gap-2 mb-3';
+    controls.innerHTML='<div class="text-xs fh-cashflow-muted">Use ↑ and ↓ on a section to change its order.</div><div class="flex gap-2"><button type="button" class="rounded-lg border px-3 py-2 text-xs font-semibold" data-fh-forecast-expand>Expand all</button><button type="button" class="rounded-lg border px-3 py-2 text-xs font-semibold" data-fh-forecast-collapse>Collapse all</button></div>';
+    // Delegate the controls from their container and resolve the section list
+    // at click time, so the actions still work after forecast re-renders.
+    controls.addEventListener('click',event=>{
+      const expand=event.target.closest('[data-fh-forecast-expand]');
+      const collapse=event.target.closest('[data-fh-forecast-collapse]');
+      if(!expand&&!collapse)return;
+      event.preventDefault();
+      event.stopPropagation();
+      host.querySelectorAll(sectionSelector).forEach(section=>{
+        section.open=!!expand;
+      });
+    });
+    host.prepend(controls);
   }
   // Stage 3: future savings allocations are projected as virtual earmarks.
   // They do not create bank outflows or Ledger transactions. Bill reserves are
@@ -46832,7 +47027,7 @@ html.fh-ipad-mini-portrait #tab-dashboard [data-dashboard-block="spending"] #spe
       calendarHtml=`<div class="fh-cashflow-savings-calendar mt-3"><div class="flex items-center justify-between gap-2 mb-3"><button type="button" class="px-3 py-2 rounded-lg border text-sm" onclick="shiftCashFlowPlannedSavingsMonth(-1)" aria-label="Previous month">‹</button><strong>${monthLabel}</strong><button type="button" class="px-3 py-2 rounded-lg border text-sm" onclick="shiftCashFlowPlannedSavingsMonth(1)" aria-label="Next month">›</button></div><div class="fh-cashflow-savings-calendar-grid">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(day=>`<div class="fh-cashflow-savings-weekday">${day}</div>`).join('')}${cells.join('')}</div>${cashFlowPlannedSavingsSelectedDate?`<div class="mt-4 border rounded-xl p-3"><div class="flex justify-between items-center gap-2"><strong class="text-sm">${cashFlowDateLabel(cashFlowPlannedSavingsSelectedDate)}</strong><strong class="accounting-num">${formatFinancial(cashFlowMoney(selectedTotal))}</strong></div>${selectedRows.length?selectedBreakdown:'<p class="text-xs fh-cashflow-muted mt-2">No contributions scheduled for this date.</p>'}</div>`:'<p class="text-xs fh-cashflow-muted mt-3">Select a date with contributions to see the individual savings funds and debt reserves.</p>'}</div>`;
     }
     const body=cashFlowPlannedSavingsView==='calendar'?calendarHtml:(displayRows.length?`<div class="mt-2">${listRows}</div>`:`<p class="text-xs fh-cashflow-muted mt-3">${emptyText}</p>`);
-    return `<div class="fh-cashflow-card"><div class="flex flex-wrap justify-between gap-3"><div><h3 class="font-bold">Planned savings contributions</h3><p class="text-xs fh-cashflow-muted">${cashFlowPlannedSavingsShowForward?'Future allocations across the forecast period.':`Contributions for ${periodLabel}.`}</p></div><div class="flex flex-wrap items-center gap-3"><div class="text-right"><strong class="text-lg accounting-num">${formatFinancial(cashFlowMoney(displayTotalCents))}</strong><div class="text-[10px] fh-cashflow-muted">${cashFlowPlannedSavingsShowForward?'Planned over forecast':'This paycheque'}</div></div><div class="flex items-center rounded-lg border p-1 gap-1"><button type="button" class="px-3 py-2 rounded-md text-xs font-semibold ${cashFlowPlannedSavingsView==='list'?'theme-bg text-white':''}" onclick="setCashFlowPlannedSavingsView('list')">List</button><button type="button" class="px-3 py-2 rounded-md text-xs font-semibold ${cashFlowPlannedSavingsView==='calendar'?'theme-bg text-white':''}" onclick="setCashFlowPlannedSavingsView('calendar')">Calendar</button></div><button type="button" class="px-3 py-2 rounded-lg text-xs font-semibold border" onclick="toggleCashFlowPlannedSavingsForward()">${toggleLabel}</button></div></div>${body}<p class="text-[10px] fh-cashflow-muted mt-2">These contributions increase projected earmarked cash and reduce projected spendable cash. They are not bank withdrawals. Bill-reserve contributions are excluded because their bills are already included in cash outflows.</p></div>`;
+    return `<details class="fh-cashflow-card fh-cashflow-overview-disclosure" id="fh-cashflow-planned-savings" open><summary class="flex flex-wrap items-center justify-between gap-3 cursor-pointer"><span class="font-bold">Planned savings contributions</span><span class="flex items-center gap-2"><strong class="text-lg accounting-num">${formatFinancial(cashFlowMoney(displayTotalCents))}</strong><i class="fa-solid fa-chevron-down text-xs" aria-hidden="true"></i></span></summary><div class="fh-cashflow-planned-savings-content pt-3"><div class="flex flex-wrap justify-between gap-3"><div><p class="text-xs fh-cashflow-muted">${cashFlowPlannedSavingsShowForward?'Future allocations across the forecast period.':`Contributions for ${periodLabel}.`}</p></div><div class="flex flex-wrap items-center gap-3"><div class="text-[10px] fh-cashflow-muted">${cashFlowPlannedSavingsShowForward?'Planned over forecast':'This paycheque'}</div><div class="flex items-center rounded-lg border p-1 gap-1"><button type="button" class="px-3 py-2 rounded-md text-xs font-semibold ${cashFlowPlannedSavingsView==='list'?'theme-bg text-white':''}" onclick="setCashFlowPlannedSavingsView('list')">List</button><button type="button" class="px-3 py-2 rounded-md text-xs font-semibold ${cashFlowPlannedSavingsView==='calendar'?'theme-bg text-white':''}" onclick="setCashFlowPlannedSavingsView('calendar')">Calendar</button></div><button type="button" class="px-3 py-2 rounded-lg text-xs font-semibold border" onclick="toggleCashFlowPlannedSavingsForward()">${toggleLabel}</button></div></div>${body}<p class="text-[10px] fh-cashflow-muted mt-2">These contributions increase projected earmarked cash and reduce projected spendable cash. They are not bank withdrawals. Bill-reserve contributions are excluded because their bills are already included in cash outflows.</p></div></details>`;
   }
   const renderCashFlowOverviewBeforeSavings=renderCashFlowOverview;
   renderCashFlowOverview=function(model){
@@ -46849,7 +47044,7 @@ html.fh-ipad-mini-portrait #tab-dashboard [data-dashboard-block="spending"] #spe
     cards.forEach((card,index) => {
       if(card.closest('details.fh-cashflow-overview-disclosure')) return;
       const heading = card.querySelector('h3');
-      const title = (heading?.textContent || `Overview details ${index+1}`).trim();
+      const title = (heading?.textContent || `Overview details`).trim();
       const slug = title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,48) || `section-${index+1}`;
       const details = document.createElement('details');
       details.className = 'fh-cashflow-overview-disclosure fh-cashflow-card';
@@ -47323,6 +47518,77 @@ html.fh-ipad-mini-portrait #tab-dashboard [data-dashboard-block="spending"] #spe
 #fh-cashflow-view-forecast .fh-cashflow-whatif select:focus{outline:2px solid var(--fh-primary);outline-offset:1px}
 </style>
 
+
+<style id="fh-stage33-collapsed-header-spacing">
+/* Give every collapsed disclosure header comfortable, consistent side insets. */
+#fh-cashflow-panel details.fh-cashflow-forecast-disclosure>summary,
+#fh-cashflow-panel details.fh-cashflow-overview-disclosure>summary,
+#fh-cashflow-panel details#fh-cashflow-planned-savings>summary,
+#fh-cashflow-view-forecast details.fh-cashflow-forecast-disclosure>summary.fh-cashflow-forecast-summary{
+  padding-left:1.5rem!important;
+  padding-right:1.5rem!important;
+  box-sizing:border-box!important;
+  gap:1rem;
+}
+#fh-cashflow-panel details.fh-cashflow-forecast-disclosure>summary> :first-child,
+#fh-cashflow-panel details.fh-cashflow-overview-disclosure>summary> :first-child,
+#fh-cashflow-panel details#fh-cashflow-planned-savings>summary> :first-child{
+  min-width:0;
+}
+#fh-cashflow-panel details.fh-cashflow-forecast-disclosure>summary> :last-child,
+#fh-cashflow-panel details.fh-cashflow-overview-disclosure>summary> :last-child,
+#fh-cashflow-panel details#fh-cashflow-planned-savings>summary> :last-child{
+  flex-shrink:0;
+}
+@media(max-width:650px){
+  #fh-cashflow-panel details.fh-cashflow-forecast-disclosure>summary,
+  #fh-cashflow-panel details.fh-cashflow-overview-disclosure>summary,
+  #fh-cashflow-panel details#fh-cashflow-planned-savings>summary{
+    padding-left:1rem!important;
+    padding-right:1rem!important;
+    gap:.65rem;
+  }
+}
+</style>
+
+
+<style id="fh-stage35-consistent-section-content-insets">
+/* Consistent inner gutters for the contents of every collapsible cash-flow section.
+   Header sizing/hover styling is intentionally untouched. */
+#fh-cashflow-view-overview details.fh-cashflow-overview-disclosure{overflow:hidden;}
+#fh-cashflow-view-overview details.fh-cashflow-overview-disclosure>summary{box-sizing:border-box;}
+#fh-cashflow-view-overview details.fh-cashflow-overview-disclosure>div{
+  box-sizing:border-box;
+  padding:0 1.5rem 1.25rem!important;
+  min-width:0;
+}
+#fh-cashflow-view-overview details.fh-cashflow-overview-disclosure>div>*{max-width:100%;}
+#fh-cashflow-view-overview details.fh-cashflow-overview-disclosure .fh-cashflow-event,
+#fh-cashflow-view-overview details.fh-cashflow-overview-disclosure .fh-cashflow-savings-row{
+  box-sizing:border-box;
+  min-width:0;
+}
+#fh-cashflow-view-overview details#fh-cashflow-planned-savings>div{
+  padding:0 1.5rem 1.25rem!important;
+}
+/* Forecast disclosure bodies already have their own gutter; normalize nested
+   event rows and card content so no item touches the outside edge. */
+#fh-cashflow-view-forecast details.fh-cashflow-forecast-disclosure>.fh-cashflow-forecast-body{
+  box-sizing:border-box;
+  padding-left:1.5rem!important;
+  padding-right:1.5rem!important;
+}
+#fh-cashflow-view-forecast .fh-cashflow-event,
+#fh-cashflow-view-forecast .fh-cashflow-month-card,
+#fh-cashflow-view-forecast .fh-cashflow-savings-row{box-sizing:border-box;min-width:0;}
+@media(max-width:760px){
+  #fh-cashflow-view-overview details.fh-cashflow-overview-disclosure>div,
+  #fh-cashflow-view-overview details#fh-cashflow-planned-savings>div,
+  #fh-cashflow-view-forecast details.fh-cashflow-forecast-disclosure>.fh-cashflow-forecast-body{
+    padding-left:1rem!important;padding-right:1rem!important;
+  }
+}
+</style>
 </body>
 
 <style id="finhub-v241-unified-bills-funding-layout">
