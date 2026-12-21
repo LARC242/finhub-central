@@ -16924,7 +16924,10 @@ ${acc.name}`);
       const livePool = getVariablePoolActuals(period, cycle, getActiveZbbTemplate());
       const rec = livePool.rec;
       const remaining = livePool.remaining;
-      const transferAmount = decision === 'carry' ? Math.max(0, remaining) : 0;
+      // Carry the signed net balance: surplus increases the next pool; a deficit
+      // reduces it. Re-saving a decision replaces this source's prior carry-in,
+      // while resetting removes only this paycheque's own prior carry-forward.
+      const transferAmount = decision === 'carry' ? Math.round(remaining * 100) / 100 : 0;
       const paydaysThisMonth = getScheduledPaydaysForMonth(period).length;
       const nextCycle = cycle === 1 ? 2 : (cycle === 2 && paydaysThisMonth >= 3 ? 3 : 1);
       const nextPeriod = cycle === 3 || (cycle === 2 && paydaysThisMonth < 3) ? nextZbbMonth(period) : period;
@@ -16935,14 +16938,21 @@ ${acc.name}`);
         alert(`This destination already contains carry-in from ${nextRec.carrySource}. Review that prior decision before replacing it.`);
         return;
       }
-      const verb = decision === 'carry' ? `carry ${formatFinancial(transferAmount)} forward to ${destination}` : `release ${formatFinancial(Math.max(0, remaining))} and reset the pool to $0 for ${destination}`;
+      const verb = decision === 'carry'
+        ? `carry the net ${transferAmount >= 0 ? 'surplus' : 'deficit'} of ${formatFinancial(Math.abs(transferAmount))} forward to ${destination}`
+        : `remove this paycheque's previous carry-forward and reset its contribution to ${destination} to $0`;
       if (!confirm(`Confirm: ${verb}? This decision can be changed later by revisiting this paycheque.`)) return;
       captureUndo(`Set variable pool decision for paycheque ${cycle}`);
       rec.decision = decision; rec.carryOut = transferAmount; rec.decidedAt = new Date().toISOString();
       rec.decisionHistory = Array.isArray(rec.decisionHistory) ? rec.decisionHistory : [];
       rec.decisionHistory.push({ decision, amount: transferAmount, remainingAtDecision: remaining, destination, date: rec.decidedAt });
-      nextRec.carryIn = transferAmount;
-      nextRec.carrySource = sourceKey;
+      if (decision === 'carry') {
+        nextRec.carryIn = transferAmount;
+        nextRec.carrySource = sourceKey;
+      } else if (String(nextRec.carrySource || '') === sourceKey) {
+        nextRec.carryIn = 0;
+        delete nextRec.carrySource;
+      }
       saveData(); renderZbbFundingTracker();
     }
 
@@ -16973,14 +16983,14 @@ ${acc.name}`);
       const categoryRows = Object.entries(categoryTotals).sort((a,b)=>b[1]-a[1]).map(([name,value])=>`<div class="flex justify-between gap-3 py-1.5 border-b border-gray-100 dark:border-gray-800 text-xs"><span class="truncate">${escapeHtml(name)}</span><strong class="accounting-num">${formatFinancial(value)}</strong></div>`).join('') || '<p class="text-xs text-gray-400">No expense transactions in this date range.</p>';
       const decisionText = rec.decision ? `Last decision: ${rec.decision === 'carry' ? 'Carried forward' : 'Reset'} · ${formatFinancial(rec.carryOut||0)} moved to next paycheque` : 'No end-of-paycheque decision recorded yet.';
       const usedPct = (basePool + carryIn) > 0 ? Math.round((actuals / (basePool + carryIn)) * 100) : 0;
-      const historyRows = (rec.decisionHistory || []).slice().reverse().map(h => `<div class="text-[10px] text-gray-400 py-1 border-t border-gray-100 dark:border-gray-800">${formatDateTimeMDY(h.date)} · ${h.decision === 'carry' ? 'Carried' : 'Reset'} · ${formatFinancial(h.amount)} to ${escapeHtml(h.destination || 'next paycheque')}</div>`).join('') || '<div class="text-[10px] text-gray-400">No prior decisions for this paycheque.</div>';
+      const historyRows = (rec.decisionHistory || []).slice().reverse().map(h => `<div class="text-[10px] text-gray-400 py-1 border-t border-gray-100 dark:border-gray-800">${formatDateTimeMDY(h.date)} · ${h.decision === 'carry' ? (Number(h.amount) < 0 ? 'Deficit carried' : 'Surplus carried') : 'Reset'} · ${formatFinancial(Math.abs(Number(h.amount)||0))} to ${escapeHtml(h.destination || 'next paycheque')}</div>`).join('') || '<div class="text-[10px] text-gray-400">No prior decisions for this paycheque.</div>';
       const bucketControls = (state.categories||[]).map(cat=>`<label class="inline-flex items-center gap-1.5 text-xs mr-3 mb-1"><input type="checkbox" ${selectedBuckets.includes(cat.name)?'checked':''} onchange="toggleVariablePoolCategory('${String(cat.name).replace(/'/g, "\\'")}',this.checked)" class="fh-theme-checkbox">${escapeHtml(cat.name)}</label>`).join('');
       host.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><div><div class="font-bold text-sm">Paycheque ${cycle} · Shared pool</div><div class="text-[10px] text-gray-400">Combined variable allocation across all variable budget lines</div></div><div class="text-right"><div class="text-[10px] text-gray-400">Available before spending</div><strong class="text-lg accounting-num">${formatFinancial(basePool+carryIn)}</strong></div></div>
         <div class="grid grid-cols-2 md:grid-cols-5 gap-2"><div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-950"><div class="text-[10px] text-gray-400">Budgeted pool</div><strong>${formatFinancial(basePool)}</strong></div><div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-950"><div class="text-[10px] text-gray-400">Carry-in</div><strong>${formatFinancial(carryIn)}</strong></div><div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-950"><div class="text-[10px] text-gray-400">Actual expenses</div><strong>${formatFinancial(actuals,true)}</strong></div><div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-950"><div class="text-[10px] text-gray-400">Pool used</div><strong>${usedPct}%</strong></div><div class="p-3 rounded-xl ${remaining<0?'bg-rose-500/10':'fh-status-income-fill/10'}"><div class="text-[10px] text-gray-400">Remaining</div><strong class="${remaining<0?'text-rose-500':'fh-status-income'}">${formatFinancial(remaining)}</strong></div></div>
         <div class="rounded-xl border border-gray-200 dark:border-gray-800 p-3"><div class="text-xs font-semibold mb-2">Which spending buckets count toward this pool?</div><div>${bucketControls || '<span class="text-xs text-gray-400">Add expense buckets in Settings.</span>'}</div></div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div><label class="block text-xs font-semibold text-gray-500 mb-1">Paycheque ${cycle} start date</label><input lang="en-US" type="date" value="${rec.startDate||''}" onchange="updateZbbPoolDate(${cycle},'startDate',this.value)" class="w-full bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl px-3 py-2 text-sm"></div><div><label class="block text-xs font-semibold text-gray-500 mb-1">Paycheque ${cycle} end date</label><input lang="en-US" type="date" value="${rec.endDate||''}" onchange="updateZbbPoolDate(${cycle},'endDate',this.value)" class="w-full bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl px-3 py-2 text-sm"></div></div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div><h4 class="text-xs font-bold uppercase tracking-wide text-gray-500 mb-2">Actual spending by category</h4>${categoryRows}</div><div class="rounded-xl border border-gray-200 dark:border-gray-800 p-3 space-y-2"><h4 class="text-xs font-bold uppercase tracking-wide text-gray-500">End-of-paycheque decision</h4><p class="text-xs text-gray-400">Choose what happens to the remaining shared pool. You'll see the amount and confirm before it is carried forward or released.</p><div class="text-sm font-bold accounting-num ${remaining<0?'text-rose-500':'fh-status-income'}">${formatFinancial(Math.max(0,remaining))} available to carry</div><div class="flex flex-wrap gap-2"><button onclick="commitVariablePoolDecision(${cycle},'carry')" class="px-3 py-2 rounded-lg  text-white text-xs font-semibold theme-bg">Carry forward</button><button onclick="commitVariablePoolDecision(${cycle},'reset')" class="px-3 py-2 rounded-lg bg-gray-200 dark:bg-gray-800 text-xs font-semibold">Reset pool</button></div><p class="text-[10px] text-gray-400">${decisionText}</p><div class="pt-2"><div class="text-[10px] font-semibold text-gray-500 mb-1">Decision history</div>${historyRows}</div></div></div>
-        ${remaining<0?`<p class="text-xs font-semibold text-rose-500">The shared pool is over budget by ${formatFinancial(Math.abs(remaining))}. A carry-forward will be $0 until the overspend is covered.</p>`:''}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div><h4 class="text-xs font-bold uppercase tracking-wide text-gray-500 mb-2">Actual spending by category</h4>${categoryRows}</div><div class="rounded-xl border border-gray-200 dark:border-gray-800 p-3 space-y-2"><h4 class="text-xs font-bold uppercase tracking-wide text-gray-500">End-of-paycheque decision</h4><p class="text-xs text-gray-400">Choose whether the net balance carries forward. A surplus adds to the next pool; an overspend reduces it. You'll confirm before saving.</p><div class="text-sm font-bold accounting-num ${remaining<0?'text-rose-500':'fh-status-income'}">${formatFinancial(remaining)} net rollover</div><div class="flex flex-wrap gap-2"><button onclick="commitVariablePoolDecision(${cycle},'carry')" class="px-3 py-2 rounded-lg  text-white text-xs font-semibold theme-bg">Carry forward</button><button onclick="commitVariablePoolDecision(${cycle},'reset')" class="px-3 py-2 rounded-lg bg-gray-200 dark:bg-gray-800 text-xs font-semibold">Reset pool</button></div><p class="text-[10px] text-gray-400">${decisionText}</p><div class="pt-2"><div class="text-[10px] font-semibold text-gray-500 mb-1">Decision history</div>${historyRows}</div></div></div>
+        ${remaining<0?`<p class="text-xs font-semibold text-rose-500">The shared pool is over budget by ${formatFinancial(Math.abs(remaining))}. Carrying forward will reduce the next paycheque's General Spending Pool by this amount.</p>`:''}
         <p class="text-[10px] text-gray-400">Actual spending is pulled from Transaction Log entries dated within the selected range. Transfers, income and debt-payment transactions are not included. Set the dates to match your actual pay cycle before relying on the remaining balance.</p>`;
     }
 
@@ -19342,6 +19352,17 @@ No payment links or balance changes were retained.`);
       billIds.forEach(id=>{const bill=(state.calendarBills||[]).find(item=>String(item.id)===id);if(bill)syncCalendarBillPaymentState(bill);});
     }
 
+    function applyCalendarClassificationToTransaction(bill, transaction) {
+      if (!bill || !transaction || bill.type === 'debt') return transaction;
+      const category = String(bill.category || '').trim();
+      const subcategory = String(bill.subcategory || '').trim();
+      // A nonblank saved schedule classification is authoritative for the linked
+      // payment/receipt. Blank schedule fields never erase an existing Ledger value.
+      if (category) transaction.category = category;
+      if (subcategory) transaction.subcategory = subcategory;
+      return transaction;
+    }
+
     function linkCalendarBillPayment(bill, transaction) {
       if (!bill || !transaction) throw new Error('Select a scheduled item and an existing ledger transaction.');
       if (!isCalendarBillCompatibleTransaction(bill, transaction)) throw new Error('The transaction type does not match this scheduled item. Transfers can only settle expense bills.');
@@ -19369,8 +19390,7 @@ No payment links or balance changes were retained.`);
       // The scheduled Calendar item is the classification source of truth when
       // it contains a category/subcategory. Do not erase ledger classifications
       // when the scheduled item has either field blank.
-      if (String(bill.category || '').trim()) transaction.category = String(bill.category).trim();
-      if (String(bill.subcategory || '').trim()) transaction.subcategory = String(bill.subcategory).trim();
+      applyCalendarClassificationToTransaction(bill, transaction);
       // Reuse the actual ledger details for any blank scheduled-item fields.
       // Never overwrite information the user has already entered on the schedule.
       if (bill.type !== 'debt') {
@@ -19480,6 +19500,7 @@ No payment links or balance changes were retained.`);
             paymentType, debtBalanceSignBefore:signBefore, source:'calendar-bill-payment' });
           applyDebtPrincipalBalanceEffect(debt, principal, 'reduce');
         }
+        applyCalendarClassificationToTransaction(bill, transaction);
         state.transactions.unshift(transaction);
         applyTransactionBalanceEffect(transaction,1);
         linkCalendarBillPayment(bill, transaction);
@@ -46759,6 +46780,8 @@ html.fh-ipad-mini-portrait #tab-dashboard [data-dashboard-block="spending"] #spe
         cashFlowWhatIfScenarios=original;
       }
     }; let cashFlowForecastTimelineMode='monthly'; window.setCashFlowForecastTimelineMode=function(mode){cashFlowForecastTimelineMode=mode==='paycheque'?'paycheque':'monthly';renderCashFlowForecast(calculateForecastBalances());}; function renderCashFlowForecast(model){
+    const plannedSavingsDisclosure=document.getElementById('fh-cashflow-planned-savings');
+    const plannedSavingsWasOpen=plannedSavingsDisclosure?plannedSavingsDisclosure.open:false;
     const host=document.getElementById('fh-cashflow-view-forecast');if(!host)return;
     const eventGroups=new Map();
     model.events.forEach(e=>{const key=e.eventDate.slice(0,7);if(!eventGroups.has(key))eventGroups.set(key,[]);eventGroups.get(key).push(e);});
@@ -46782,11 +46805,11 @@ html.fh-ipad-mini-portrait #tab-dashboard [data-dashboard-block="spending"] #spe
       const eventList=groupEvents.length?groupEvents.map(cashFlowEventHtml).join(''):'<p class="text-xs fh-cashflow-muted">No scheduled cash-flow events this month.</p>';
       return `<article class="fh-cashflow-month-card">
         <div class="fh-cashflow-month-top"><div><div class="text-[10px] uppercase tracking-wide fh-cashflow-muted">Forecast month</div><h3 class="font-bold">${label}</h3></div><span class="text-[10px] font-bold ${stateClass}">${stateLabel}</span></div>
-        <div class="fh-cashflow-month-ending"><div><div class="text-[10px] fh-cashflow-muted">Projected month-end cash</div><strong class="accounting-num ${closing<0?'fh-cashflow-negative':''}">${formatFinancial(cashFlowMoney(closing))}</strong></div><div class="text-right"><div class="text-[10px] fh-cashflow-muted">Net activity</div><strong class="text-sm accounting-num ${net>=0?'fh-cashflow-positive':'fh-cashflow-negative'}">${net>=0?'+':'−'}${formatFinancial(cashFlowMoney(Math.abs(net)))}</strong></div></div>
+        <div class="fh-cashflow-month-ending"><div class="fh-cashflow-month-ending-cell"><div class="text-[10px] fh-cashflow-muted fh-cashflow-month-ending-label">Projected month-end cash</div><strong class="accounting-num ${closing<0?'fh-cashflow-negative':''}">${formatFinancial(cashFlowMoney(closing))}</strong></div><div class="text-right fh-cashflow-month-ending-cell"><div class="text-[10px] fh-cashflow-muted fh-cashflow-month-ending-label">Net activity</div><strong class="text-sm accounting-num ${net<0?'fh-cashflow-negative':'fh-cashflow-positive'}">${net<0?'('+formatFinancial(cashFlowMoney(Math.abs(net)))+')':formatFinancial(cashFlowMoney(net))}</strong></div></div>
         <div class="fh-cashflow-month-metrics">
           <div><span>Opening</span><strong class="accounting-num">${formatFinancial(cashFlowMoney(opening))}</strong></div>
-          <div><span>Income</span><strong class="accounting-num fh-cashflow-positive">+${formatFinancial(cashFlowMoney(income))}</strong></div>
-          <div><span>Outflows</span><strong class="accounting-num fh-cashflow-negative">−${formatFinancial(cashFlowMoney(outflows))}</strong></div>
+          <div><span>Income</span><strong class="accounting-num fh-cashflow-positive">${formatFinancial(cashFlowMoney(income))}</strong></div>
+          <div><span>Outflows</span><strong class="accounting-num fh-cashflow-negative">(${formatFinancial(cashFlowMoney(outflows))})</strong></div>
         </div>
         <div class="fh-cashflow-month-low"><span>Lowest point this month</span><strong class="accounting-num ${lowest.openingOrClosingCents<0?'fh-cashflow-negative':''}">${formatFinancial(cashFlowMoney(lowest.openingOrClosingCents))}</strong><span class="fh-cashflow-muted">${cashFlowDateLabel(lowest.date)}</span></div>
         <details class="fh-cashflow-month-events"><summary>View ${groupEvents.length} scheduled / recorded items</summary><div class="pt-2">${eventList}</div></details>
@@ -46860,7 +46883,7 @@ html.fh-ipad-mini-portrait #tab-dashboard [data-dashboard-block="spending"] #spe
     if(timeline&&!timeline.closest('details.fh-cashflow-forecast-disclosure')){
       const details=document.createElement('details');details.className='fh-cashflow-forecast-disclosure fh-cashflow-card';details.open=true;
       const summary=document.createElement('summary');summary.className='fh-cashflow-forecast-summary';
-      summary.innerHTML='<span>Month-by-month cash timeline</span><i class="fa-solid fa-chevron-down text-xs" aria-hidden="true"></i>';
+      summary.innerHTML='<span>Cash timeline</span><i class="fa-solid fa-chevron-down text-xs" aria-hidden="true"></i>';
       const body=document.createElement('div');body.className='fh-cashflow-forecast-body';body.append(...Array.from(timeline.childNodes).slice(1));
       const intro=timeline.firstElementChild;if(intro){const duplicateHeading=intro.querySelector('h3');if(duplicateHeading)duplicateHeading.remove();body.prepend(intro);}
       details.append(summary,body);timeline.replaceWith(details);
@@ -46906,6 +46929,8 @@ html.fh-ipad-mini-portrait #tab-dashboard [data-dashboard-block="spending"] #spe
       });
     });
     host.prepend(controls);
+    const refreshedPlannedSavings=host.querySelector('#fh-cashflow-planned-savings');
+    if(refreshedPlannedSavings)refreshedPlannedSavings.open=plannedSavingsWasOpen;
   }
   // Stage 3: future savings allocations are projected as virtual earmarks.
   // They do not create bank outflows or Ledger transactions. Bill reserves are
@@ -47466,11 +47491,59 @@ html.fh-ipad-mini-portrait #tab-dashboard [data-dashboard-block="spending"] #spe
 }
 #fh-cashflow-view-forecast .fh-cashflow-month-top,
 #fh-cashflow-view-forecast .fh-cashflow-month-ending{
-  display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  align-items:start;
+  column-gap:1rem;
+}
+.fh-cashflow-month-ending > div{
+  min-width:0;
+}
+.fh-cashflow-month-ending > div:last-child{
+  text-align:right;
+}
+.fh-cashflow-month-ending > div > div{
+  min-height:2.5em;
+  display:flex;
+  align-items:flex-start;
+}
+.fh-cashflow-month-ending > div:last-child > div{
+  justify-content:flex-end;
+}
+.fh-cashflow-month-ending strong{
+  display:block;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
 }
 #fh-cashflow-view-forecast .fh-cashflow-month-top h3{font-size:1rem;margin-top:.15rem}
 #fh-cashflow-view-forecast .fh-cashflow-month-ending{padding:.8rem 0;border-bottom:1px solid var(--fh-border)}
 #fh-cashflow-view-forecast .fh-cashflow-month-ending strong{font-size:1.25rem}
+.fh-cashflow-month-ending{
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  align-items:stretch;
+}
+.fh-cashflow-month-ending-cell{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+}
+.fh-cashflow-month-ending .fh-cashflow-month-ending-label{
+  min-height:2.8em;
+  line-height:1.35;
+  display:flex;
+  align-items:flex-start;
+}
+.fh-cashflow-month-ending-cell strong{
+  margin-top:auto;
+  line-height:1.2;
+}
+.fh-cashflow-month-ending-cell:last-child strong{
+  text-align:right;
+}
+@media(max-width:520px){
+  .fh-cashflow-month-ending{column-gap:.65rem}
+  .fh-cashflow-month-ending strong{font-size:1.05rem}
+}
 #fh-cashflow-view-forecast .fh-cashflow-month-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;padding:.75rem 0;border-bottom:1px solid var(--fh-border)}
 #fh-cashflow-view-forecast .fh-cashflow-month-metrics>div{min-width:0}
 #fh-cashflow-view-forecast .fh-cashflow-month-metrics span,
