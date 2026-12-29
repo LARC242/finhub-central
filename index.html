@@ -18846,7 +18846,9 @@ ${acc.name}`);
       if(subtype==='credit card')return true;
       // Legacy debt records may not carry the modern subtype. Accept only
       // an explicit card network in the account name, not arbitrary debts.
-      return (!subtype||subtype==='other debt')&&/\b(visa|master\s?card|amex|american express)\b/i.test(String(a.name||''));
+      const cardName=/\b(visa|master\s?card|amex|american express)\b/i.test(String(a.name||''));
+      const nonCard=/buy now|pay later|line of credit|\bloc\b|loan|mortgage/i.test(subtype);
+      return cardName&&!nonCard;
     
     }
     function getBnplInstallmentSettlement(bill){
@@ -19016,7 +19018,7 @@ ${acc.name}`);
       const settlement=syncCalendarBillPaymentState(b), remaining=settlement.remainingCents;
       const esc=escapeHtml, money=n=>formatFinancial(n/100);
       const assets=(state.accounts||[]).filter(a=>isBnplFundingAccount(a));
-      content.innerHTML=`<div class="fh-bnpl-detail space-y-3"><div class="fh-bnpl-detail-top"><span class="fh-bnpl-kicker">${esc(b.vendor)}</span><strong>${esc(b.desc)}</strong><span>Due ${esc(formatDateMDY(b.date))}</span></div><div class="grid grid-cols-2 gap-2 text-sm"><div><span class="fh-bnpl-kicker">Scheduled</span><strong class="block">${money(settlement.amountCents)}</strong></div><div><span class="fh-bnpl-kicker">Remaining</span><strong class="block">${money(remaining)}</strong></div></div>${settlement.paidCents?`<div class="text-sm text-emerald-600">${money(settlement.paidCents)} paid · ${settlement.activeTransactions.map(t=>esc(formatDateMDY(t.date))).join(', ')}</div>`:''}${b.paymentStatus==='needs-review'?(()=>{const review=getBnplLinkReview(b);const x=review.settlement;return `<div class="space-y-2 rounded-lg border p-3 text-sm"><p class="font-semibold text-red-600">Payment links need review</p><p>${x.missingIds.length} missing reference(s) · ${x.transactions.length} linked transaction(s) · ${review.debts.length} linked debt record(s)</p>${review.safe?`<p>No matching transaction or debt-payment record exists. You can clear the stale references before recording this first payment.</p><button type="button" class="finhub-action-btn w-full" onclick="repairBnplEmptyPaymentLinks('${esc(b.id)}')">Repair unpaid payment links</button>`:'<p>Automatic repair is unavailable because payment evidence may exist or the references are inconsistent. No financial records have been changed.</p>'}</div>`;})():remaining?`<form id="bnpl-installment-payment-form" class="space-y-3"><label class="block text-sm">Payment date<input id="bnpl-pay-date" type="date" required class="fh-standard-control w-full" value="${esc(new Date().toISOString().slice(0,10))}"></label><label class="block text-sm">Paid from<select id="bnpl-pay-account" required class="fh-standard-control w-full"><option value="">Select funding account</option>${assets.map(a=>`<option value="${esc(a.id)}" ${String(a.id)===String(b.accountId)?'selected':''}>${esc(a.name)}${a.type==='debt'?' (credit card)':''}</option>`).join('')}</select></label><label class="block text-sm">Amount<input id="bnpl-pay-amount" type="number" min="0.01" max="${(remaining/100).toFixed(2)}" step="0.01" required value="${(remaining/100).toFixed(2)}" class="fh-standard-control w-full"></label>${(state.bnplInstallments||[]).find(i=>String(i.id)===String(b.bnplInstallmentId))?.feeCents>0?`<div class="rounded-lg border p-3 space-y-2"><p class="text-xs font-semibold">Financing fee · ${money((state.bnplInstallments||[]).find(i=>String(i.id)===String(b.bnplInstallmentId)).feeCents)}</p><label class="block text-sm">Expense category<select id="bnpl-pay-fee-category" class="fh-standard-control w-full" onchange="updateBnplFeeSubcategories()">${bnplFeeCategoryOptions((state.categories||[]).some(c=>c.name==='Debt Service')?'Debt Service':(state.categories||[])[0]?.name||'')}</select></label><label class="block text-sm">Subcategory<select id="bnpl-pay-fee-subcategory" class="fh-standard-control w-full"></select></label></div>`:''}<p class="text-xs text-gray-500">Principal reduces the BNPL balance. Interest and fees are reported as expenses. No second cash transaction is created.</p><p id="bnpl-pay-error" role="alert" class="text-red-600 text-sm"></p><button type="submit" id="bnpl-pay-save" class="finhub-action-btn finhub-action-save w-full">Record payment</button></form>`:'<p class="text-sm text-emerald-600">This installment is fully paid.</p>'}</div>`;
+      content.innerHTML=`<div class="fh-bnpl-detail space-y-3"><div class="fh-bnpl-detail-top"><span class="fh-bnpl-kicker">${esc(b.vendor)}</span><strong>${esc(b.desc)}</strong><span>Due ${esc(formatDateMDY(b.date))}</span></div><div class="grid grid-cols-2 gap-2 text-sm"><div><span class="fh-bnpl-kicker">Scheduled</span><strong class="block">${money(settlement.amountCents)}</strong></div><div><span class="fh-bnpl-kicker">Remaining</span><strong class="block">${money(remaining)}</strong></div></div>${settlement.paidCents?`<div class="text-sm text-emerald-600">${money(settlement.paidCents)} paid · ${settlement.activeTransactions.map(t=>esc(formatDateMDY(t.date))).join(', ')}</div>`:''}${b.paymentStatus==='needs-review'?(()=>{const review=getBnplLinkReview(b);const x=review.settlement;return `<div class="space-y-2 rounded-lg border p-3 text-sm"><p class="font-semibold text-red-600">Payment links need review</p><p>${x.missingIds.length} missing reference(s) · ${x.transactions.length} linked transaction(s) · ${review.debts.length} linked debt record(s)</p>${review.safe?`<p>No matching transaction or debt-payment record exists. You can clear the stale references before recording this first payment.</p><button type="button" class="finhub-action-btn w-full" onclick="repairBnplEmptyPaymentLinks('${esc(b.id)}')">Repair unpaid payment links</button>`:'<p>Automatic repair is unavailable because payment evidence may exist or the references are inconsistent. No financial records have been changed.</p>'}</div>`;})():remaining?`<form id="bnpl-installment-payment-form" class="space-y-3"><label class="block text-sm">Payment date<input id="bnpl-pay-date" type="date" required class="fh-standard-control w-full" value="${esc(new Date().toISOString().slice(0,10))}"></label><label class="block text-sm">Paid from<select id="bnpl-pay-account" required class="fh-standard-control w-full"><option value="">Select funding account</option>${assets.map(a=>`<option value="${esc(a.id)}" ${String(a.id)===String((state.bnplPlans||[]).find(p=>String(p.id)===String(b.bnplPlanId))?.fundingAccountId||b.accountId)?'selected':''}>${esc(a.name)}${a.type==='debt'?' (credit card)':''}</option>`).join('')}</select></label><label class="block text-sm">Amount<input id="bnpl-pay-amount" type="number" min="0.01" max="${(remaining/100).toFixed(2)}" step="0.01" required value="${(remaining/100).toFixed(2)}" class="fh-standard-control w-full"></label>${(state.bnplInstallments||[]).find(i=>String(i.id)===String(b.bnplInstallmentId))?.feeCents>0?`<div class="rounded-lg border p-3 space-y-2"><p class="text-xs font-semibold">Financing fee · ${money((state.bnplInstallments||[]).find(i=>String(i.id)===String(b.bnplInstallmentId)).feeCents)}</p><label class="block text-sm">Expense category<select id="bnpl-pay-fee-category" class="fh-standard-control w-full" onchange="updateBnplFeeSubcategories()">${bnplFeeCategoryOptions((state.categories||[]).some(c=>c.name==='Debt Service')?'Debt Service':(state.categories||[])[0]?.name||'')}</select></label><label class="block text-sm">Subcategory<select id="bnpl-pay-fee-subcategory" class="fh-standard-control w-full"></select></label></div>`:''}<p class="text-xs text-gray-500">Principal reduces the BNPL balance. Interest and fees are reported as expenses. No second cash transaction is created.</p><p id="bnpl-pay-error" role="alert" class="text-red-600 text-sm"></p><button type="submit" id="bnpl-pay-save" class="finhub-action-btn finhub-action-save w-full">Record payment</button></form>`:'<p class="text-sm text-emerald-600">This installment is fully paid.</p>'}</div>`;
       if(document.getElementById('bnpl-pay-fee-category'))updateBnplFeeSubcategories();
       const form=host.querySelector('#bnpl-installment-payment-form');if(form)form.onsubmit=e=>{e.preventDefault();recordBnplInstallmentPayment(b.id);};
       const actions=document.createElement('div');actions.className='space-y-2 mt-3';
@@ -19114,7 +19116,7 @@ ${acc.name}`);
                 <span class="accounting-num fh-calendar-notification-amount" title="${escapeHtml(calendarAmountTitle)}">${formatFinancial(displayedCalendarAmount, !isInc)}</span>
               </span>
               ${paymentDateInfo}
-              <input type="checkbox" class="fh-calendar-notification-checkbox" ${b.bnplProjection ? 'disabled title="Open installment to record or review payment"' : ''} ${b.paid ? 'checked' : ''} data-settlement-status="${settlementStatus}" onclick="event.stopPropagation()" onchange="toggleCalendarItemPaid('${b.id}', event)" aria-label="${b.paid ? (isInc ? 'Income received' : 'Payment paid') : isPartiallySettled ? (isInc ? 'Income partially received' : 'Payment partially paid') : (isInc ? 'Mark income as received' : 'Mark payment as paid')}" title="${escapeHtml(statusTitle)}" />
+              <input type="checkbox" class="fh-calendar-notification-checkbox" ${b.paid ? 'checked' : ''} data-settlement-status="${settlementStatus}" onclick="event.stopPropagation()" onchange="toggleCalendarItemPaid('${b.id}', event)" aria-label="${b.paid ? (isInc ? 'Income received' : 'Payment paid') : isPartiallySettled ? (isInc ? 'Income partially received' : 'Payment partially paid') : (isInc ? 'Mark income as received' : 'Mark payment as paid')}" title="${escapeHtml(b.bnplProjection ? (b.paid ? 'Open installment to review payment' : 'Open installment to record payment') : statusTitle)}" />
             </div>
           `;
         });
@@ -19504,7 +19506,15 @@ No payment links or balance changes were retained.`);
     }
 
     function toggleCalendarItemPaid(id, e) {
-      if(isBnplCalendarProjection(id)){if(e)e.stopPropagation();openBnplCalendarDetail(id);return;}
+      if(isBnplCalendarProjection(id)){
+        if(e)e.stopPropagation();
+        const bill=(state.calendarBills||[]).find(b=>String(b.id)===String(id)&&b.bnplProjection);
+        // The checkbox is an entry point, not a native paid-state toggle.
+        // Keep it in sync with recorded payments until the dedicated form saves.
+        if(e?.target?.type==='checkbox'&&bill)e.target.checked=!!bill.paid;
+        openBnplCalendarDetail(id);
+        return;
+      }
       if (e) e.stopPropagation();
       const item = state.calendarBills.find(b => String(b.id) === String(id));
       if (!item) return;
@@ -25380,7 +25390,10 @@ function syncCalendarBillPaymentState(bill) {
       if(invalid)alert(`${invalid} row(s) were left pending because their import details need attention. Open each row to review its warning.`);
     }
     function setCalendarBillPaid(bill, shouldBePaid) {
-      if(bill?.bnplProjection)return;
+      if(bill?.bnplProjection){
+        if(shouldBePaid)openBnplCalendarDetail(bill.id);
+        return;
+      }
       if (!bill) return;
       if (shouldBePaid) {
         const modal = document.getElementById('calendar-modal');
@@ -28271,11 +28284,19 @@ function syncCalendarBillPaymentState(bill) {
     }
 
 function openTransactionModal(requestedEditId = null) {
-      if(requestedEditId && (state.transactions||[]).some(t=>String(t.id)===String(requestedEditId)&&['purchase','installment-payment','installment-payment-reversal'].includes(t.bnplRole))){openBnplLedgerDetail(requestedEditId);return;}
+      const bnplEdit=(state.transactions||[]).find(t=>String(t.id)===String(requestedEditId)&&['purchase','installment-payment','installment-payment-reversal'].includes(t.bnplRole));
+      const form=document.getElementById('transaction-form');
+      // Restore ordinary editor controls before every open, including after a BNPL review.
+      if(form){
+        form.querySelectorAll('[data-bnpl-readonly-disabled]').forEach(el=>{el.disabled=false;delete el.dataset.bnplReadonlyDisabled;});
+        form.querySelector('[data-bnpl-review-note]')?.remove();
+        form.querySelector('[data-bnpl-review-action]')?.remove();
+        delete form.dataset.bnplReviewId;
+      }
       // Existing linked debt payments have one authoritative editor.
       if(requestedEditId){
         const tx=(state.transactions||[]).find(t=>String(t.id)===String(requestedEditId));
-        if(tx && (tx.type==='Debt Payment'||tx.debtPaymentId)){
+        if(!bnplEdit && tx && (tx.type==='Debt Payment'||tx.debtPaymentId)){
           const link=findDebtPaymentForTransaction(tx);
           if(link.ambiguous){alert('Multiple debt-payment links found. No changes were made.');return;}
           if(link.payment){openDebtPaymentModal(link.payment.id);return;}
@@ -28420,6 +28441,19 @@ function openTransactionModal(requestedEditId = null) {
         if(state.lastUsedDebtTargetId && document.getElementById('tx-debt-target') && [...document.getElementById('tx-debt-target').options].some(o=>o.value===String(state.lastUsedDebtTargetId))) document.getElementById('tx-debt-target').value=String(state.lastUsedDebtTargetId);
       }
       updateVendorCleanupActionVisibility();
+      if(bnplEdit && form){
+        form.dataset.bnplReviewId=String(bnplEdit.id);
+        const note=document.createElement('p');note.dataset.bnplReviewNote='1';note.className='text-sm text-gray-500';
+        note.textContent='BNPL transaction details — read only. Linked balances and schedules are protected.';
+        form.prepend(note);
+        form.querySelectorAll('input,select,textarea,button[type="submit"]').forEach(el=>{if(!el.disabled){el.disabled=true;el.dataset.bnplReadonlyDisabled='1';}});
+        const del=document.getElementById('tx-delete-edit-btn');if(del)del.classList.add('hidden');
+        const rev=document.getElementById('tx-reverse-btn');if(rev)rev.classList.add('hidden');
+        if(bnplEdit.bnplRole==='purchase'){
+          const btn=document.createElement('button');btn.type='button';btn.dataset.bnplReviewAction='1';btn.className='finhub-action-btn finhub-action-delete';btn.textContent='Delete';btn.onclick=()=>{if(deleteBnplPurchaseSafely(bnplEdit.id))closeTransactionModal();};
+          form.querySelector('.finhub-form-actions')?.append(btn);
+        }
+      }
       document.getElementById('transaction-modal').classList.remove('hidden');
     }
 
@@ -29067,6 +29101,7 @@ function openTransactionModal(requestedEditId = null) {
 
     function saveTransaction(e) {
       e.preventDefault();
+      if(document.getElementById('transaction-form')?.dataset.bnplReviewId)return;
       const editId = document.getElementById('tx-edit-id').value;
       const isSplit = document.getElementById('tx-is-split').value === "true";
       let accountId = document.getElementById('tx-account').value;
